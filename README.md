@@ -39,6 +39,7 @@ As generative AI becomes standard across tools and platforms, a profound crisis 
 2. **The Writer's Anxiety**: Honest writers, essayists, students, and thinkers pour hours of cognitive struggle and emotional depth into their work, only to face a new anxiety: *Will my readers dismiss my work as AI-generated? How can I prove the sweat, revisions, and humanity behind every sentence?*
 
 **Platen was created to be the definitive answer and sanctuary:**
+
 - **Friction as Value**: In Platen, words are not free or disposable. Every character requires deliberate physical torque and mechanical commitment.
 - **Verifiable Neuromuscular Proof**: While AI dumps thousands of tokens instantaneously, human writing possesses a natural flight-time cadence (inter-keystroke intervals / IKI), organic backspace revisions, and cognitive formulation pauses (>1.2s). Platen records this organic telemetry into tamper-proof certificates.
 - **Cryptographic Invisible Seals**: Every export (.pdf, .docx, .html, .md, .txt) embeds an invisible zero-width cryptographic seal verifying author identity, SHA-256 integrity, and human cadence entropy.
@@ -76,34 +77,38 @@ As generative AI becomes standard across tools and platforms, a profound crisis 
 ## Technical Architecture & Core Engines
 
 ### 1. Procedural 3D Mechanical Kinematics (`src/machine/buildMachine.ts`)
+
 * **44 Stamped Steel Typebars**: Procedurally generated with authentic eyelet fulcrums, tapering shanks, and dual-character slugs striking the platen print point with trigonometric arc paths.
-* **90° Keylever Assembly**: Stamped keylevers with horizontal pivot rods, fulcrum combs, vertical stem sockets, and spring recovery.
-* **Typebar Basket Segment**: Heavy cast-iron comb casting featuring 44 radial broached slots and a continuous spring-steel fulcrum wire.
-* **Escapement & Carriage Rails**: Spring-damped escapement advance, star wheel, escapement gear rack, margin stops, and knurled Bakelite platen hand-wheels.
-* **Swept Vintage Chassis**: Continuous swept deck cowls, wrinkle-finish cast iron, satin nickel hardware, and form-fitted under-basket cradle shield.
-* **Orbiting Celestial Desk**: Harmonious orbiting Earth and ringed planet models framing the drafting space.
+- **90° Keylever Assembly**: Stamped keylevers with horizontal pivot rods, fulcrum combs, vertical stem sockets, and spring recovery.
+- **Typebar Basket Segment**: Heavy cast-iron comb casting featuring 44 radial broached slots and a continuous spring-steel fulcrum wire.
+- **Escapement & Carriage Rails**: Spring-damped escapement advance, star wheel, escapement gear rack, margin stops, and knurled Bakelite platen hand-wheels.
+- **Swept Vintage Chassis**: Continuous swept deck cowls, wrinkle-finish cast iron, satin nickel hardware, and form-fitted under-basket cradle shield.
+- **Orbiting Celestial Desk**: Harmonious orbiting Earth and ringed planet models framing the drafting space.
 
 ### 2. Procedural Spatial Web Audio Engine (`src/audio/MechanicalAudio.ts`)
+
 Powered by the **Web Audio API** with zero external audio samples:
-* **Keylever Depress & Clack**: High-frequency metallic impact and spring recovery.
-* **Typebar Strike & Platen Thud**: Low-frequency resonant absorption of vulcanized rubber and cast-iron frame.
-* **Escapement Step**: Snappy mechanical escapement click on character advance.
-* **Margin Warning Bell**: Resonant brass chime triggered at the end of every line.
-* **Carriage Return**: Tactile sliding friction and mechanical ratchet reset.
+- **Keylever Depress & Clack**: High-frequency metallic impact and spring recovery.
+- **Typebar Strike & Platen Thud**: Low-frequency resonant absorption of vulcanized rubber and cast-iron frame.
+- **Escapement Step**: Snappy mechanical escapement click on character advance.
+- **Margin Warning Bell**: Resonant brass chime triggered at the end of every line.
+- **Carriage Return**: Tactile sliding friction and mechanical ratchet reset.
 
 ### 3. Proof of Human Authorship Suite (`src/recorder/`)
+
 * **WebGL Canvas & Web Audio Video Recorder (`CanvasVideoRecorder.ts`)**:
   - Captures 60 FPS video directly from the WebGL canvas using the HTML5 `MediaRecorder` API.
   - Mixes the Web Audio output stream so key clacks, carriage bell, and platen noises are synchronized in the final `.webm` recording.
-* **Keystroke Telemetry Ledger (`KeystrokeLedger.ts`)**:
+- **Keystroke Telemetry Ledger (`KeystrokeLedger.ts`)**:
   - Measures millisecond inter-keystroke intervals (flight time / IKI), cadence entropy variance, organic backspace corrections, and cognitive formulation pauses.
   - Generates and downloads a cryptographically signed JSON **Human Authorship Certificate**.
 
 ### 4. Zero-Width Cryptographic Steganography (`src/steganography/`)
+
 * Injects an invisible UTF-8 zero-width watermark (`\u200B` bit 0, `\u200C` bit 1, `\uFEFF` header, `\u2060` footer) directly into the character stream.
-* Encodes the sovereign manifesto (*"Write to hold, own and carry."*), author metadata, UTC timestamp, SHA-256 integrity hash, and human cadence score.
-* The watermark survives raw copy-pasting, word processor saving, and printing.
-* Includes a built-in **Ownership & Cadence Verifier** to inspect any text and prove original authorship and document integrity.
+- Encodes the sovereign manifesto (*"Write to hold, own and carry."*), author metadata, UTC timestamp, SHA-256 integrity hash, and human cadence score.
+- The watermark survives raw copy-pasting, word processor saving, and printing.
+- Includes a built-in **Ownership & Cadence Verifier** to inspect any text and prove original authorship and document integrity.
 
 ### 5. Universal Sovereign Export Suite (`src/export/`)
 
@@ -130,9 +135,9 @@ Platen is engineered as a **Progressive Web App (PWA)** with a dedicated Service
 
 ## Zero-Knowledge On-Device Privacy
 
-* **100% Local Execution**: No keystrokes, typed text, telemetry, or documents ever leave your device or browser.
-* **Zero Analytics & Zero Telemetry**: No third-party tracking scripts, cookies, or remote database logging.
-* **Offline Sovereignty**: Once loaded, Platen operates completely offline without internet connectivity.
+- **100% Local Execution**: No keystrokes, typed text, telemetry, or documents ever leave your device or browser.
+- **Zero Analytics & Zero Telemetry**: No third-party tracking scripts, cookies, or remote database logging.
+- **Offline Sovereignty**: Once loaded, Platen operates completely offline without internet connectivity.
 
 > *"Your writing never leaves this device. Held, owned, and carried by you."*
 
@@ -154,10 +159,12 @@ Platen is optimized for 1-click zero-cost global deployment on Cloudflare Pages:
 ## Getting Started Locally
 
 ### Prerequisites
+
 - [Node.js](https://nodejs.org/) v20+
 - [npm](https://www.npmjs.com/) v10+
 
 ### Installation
+
 ```bash
 # Clone the repository
 git clone https://github.com/alhaq-studio/platen-typewriter.git
@@ -175,6 +182,7 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000) in your browser to experience Platen!
 
 ### Building for Production
+
 ```bash
 npm run build
 ```
@@ -187,7 +195,7 @@ If you appreciate this writing sanctuary and support independent, local-first so
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S6S41HUMXS)
 
-- **[GitHub Sponsors](https://github.com/sponsors/Afrasyaab-GH)**
+- **[GitHub Sponsors](https://github.com/sponsors/habibmukhlis)**
 - **[Patreon Membership](https://patreon.com/alhaq)**
 - **[Ko-fi Support](https://ko-fi.com/S6S41HUMXS)**
 - **[Buy Me a Coffee](https://buymeacoffee.com/alhaq)**
