@@ -214,3 +214,5 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for more details.
 <div align="center">
   <sub>Crafted with passion by <a href="https://github.com/alhaq-studio">Al-Haq Studio</a> for the weight of genuine writing.</sub>
 </div>
+
+Built by Al-Haq Studio, the builder wing of Al-Haq. Al-Haq Initiative is the mission behind the work. Website: https://alhaq.uk
