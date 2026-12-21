@@ -187,7 +187,7 @@ If you appreciate this writing sanctuary and support independent, local-first so
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S6S41HUMXS)
 
-- **[GitHub Sponsors](https://github.com/sponsors/Afrasyaab-GH)**
+- **[GitHub Sponsors](https://github.com/sponsors/habibmukhlis)**
 - **[Patreon Membership](https://patreon.com/alhaq)**
 - **[Ko-fi Support](https://ko-fi.com/S6S41HUMXS)**
 - **[Buy Me a Coffee](https://buymeacoffee.com/alhaq)**
