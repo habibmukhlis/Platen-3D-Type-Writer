@@ -106,32 +106,135 @@ function keyPosition(def: KeyDef): THREE.Vector3 {
 
 const textureCache = new Map<string, THREE.CanvasTexture>();
 
-/** Keycap legend texture (upper over lower symbol). */
+function makeLocalPRNG(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
+/**
+ * 1930s Standart Vintage Keycap texture:
+ * High-resolution 512x512 canvas with authentic typography, concentric metallic bezel ring,
+ * subtle letterpress depth, and celluloid/glass optical highlight.
+ */
 function keycapTexture(top: string, bottom: string): THREE.CanvasTexture {
   const key = `${top}|${bottom}`;
   const cached = textureCache.get(key);
   if (cached) return cached;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, 128, 128);
-  ctx.fillStyle = "#332e24";
-  ctx.textAlign = "center";
-  if (bottom && top !== bottom) {
-    ctx.font = '600 44px "Courier Prime", monospace';
-    ctx.fillText(top, 64, 54);
-    ctx.font = '400 36px "Courier Prime", monospace';
-    ctx.fillText(bottom, 64, 98);
-  } else {
-    const label = top || bottom;
-    ctx.font = label.length > 4 ? '600 26px "Courier Prime", monospace' : '600 46px "Courier Prime", monospace';
-    ctx.fillText(label, 64, label.length > 4 ? 58 : 76);
-    if (top && bottom && top === bottom) {
-      ctx.font = '400 32px "Courier Prime", monospace';
-      ctx.fillText(bottom, 64, 100);
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+  const radius = 246;
+
+  // 1. Base key face: circular clipping disc with deep vintage jet-black/ebonite gradient
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Radial vignette from dark charcoal center to deep jet rim
+  const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, radius);
+  grad.addColorStop(0, "#232326");
+  grad.addColorStop(0.7, "#171719");
+  grad.addColorStop(1, "#0d0d0f");
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Fine micro-noise / celluloid grain
+  const seed = (top.charCodeAt(0) || 42) * 31 + (bottom.charCodeAt(0) || 17);
+  const prng = makeLocalPRNG(seed);
+  const imgData = ctx.getImageData(0, 0, 512, 512);
+  const data = imgData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] > 0) {
+      const n = (prng() - 0.5) * 8;
+      data[i] = Math.min(255, Math.max(0, data[i] + n));
+      data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n));
+      data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n));
     }
   }
+  ctx.putImageData(imgData, 0, 0);
+
+  // 2. Delicate antique gold/nickel inner concentric border ring
+  ctx.strokeStyle = "rgba(225, 222, 214, 0.45)";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 16, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(180, 160, 120, 0.25)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 24, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 3. Typography rendering
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const isAlphaLetter = (
+    top.length === 1 &&
+    /[A-Z]/i.test(top) &&
+    bottom.length === 1 &&
+    /[a-z]/i.test(bottom)
+  );
+
+  const drawLetterpressText = (text: string, x: number, y: number, font: string, fill = "#f5f2eb") => {
+    ctx.font = font;
+    // Subtle letterpress depth shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+    ctx.fillText(text, x, y + 2.5);
+    // Crisp vintage typeface fill
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y);
+  };
+
+  if (isAlphaLetter) {
+    // Single bold, centered uppercase 1930s letterpress glyph
+    drawLetterpressText(top.toUpperCase(), cx, cy + 4, "700 210px 'Courier Prime', 'Special Elite', 'Georgia', serif");
+  } else if (bottom && top && top !== bottom) {
+    // Stacked glyphs: upper symbol over lower digit or symbol
+    drawLetterpressText(top, cx, cy - 80, "700 135px 'Courier Prime', monospace");
+    drawLetterpressText(bottom, cx, cy + 90, "700 150px 'Courier Prime', monospace");
+  } else {
+    // Special function keys or single symbol
+    const label = top || bottom;
+    if (label === "BACK" || (top === "BACK" && bottom === "SPACE")) {
+      drawLetterpressText("BACK", cx, cy - 42, "700 78px 'Courier Prime', monospace");
+      drawLetterpressText("SPACE", cx, cy + 48, "700 72px 'Courier Prime', monospace");
+    } else if (label.includes("SHIFT")) {
+      drawLetterpressText("SHIFT", cx, cy - 36, "700 82px 'Courier Prime', monospace");
+      if (label.includes("LOCK")) {
+        drawLetterpressText("LOCK", cx, cy + 50, "700 74px 'Courier Prime', monospace");
+      } else {
+        drawLetterpressText("KEY", cx, cy + 50, "700 74px 'Courier Prime', monospace");
+      }
+    } else if (label.length > 3) {
+      drawLetterpressText(label, cx, cy, "700 86px 'Courier Prime', monospace");
+    } else {
+      drawLetterpressText(label, cx, cy + 4, "700 190px 'Courier Prime', monospace");
+    }
+  }
+
+  // 4. Domed glass/celluloid surface specular sheen
+  const glossGrad = ctx.createLinearGradient(cx - 160, cy - 180, cx + 120, cy + 120);
+  glossGrad.addColorStop(0, "rgba(255, 255, 255, 0.18)");
+  glossGrad.addColorStop(0.35, "rgba(255, 255, 255, 0.05)");
+  glossGrad.addColorStop(0.6, "rgba(255, 255, 255, 0.0)");
+  ctx.fillStyle = glossGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx - 20, cy - 90, 160, 90, -Math.PI / 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   textureCache.set(key, texture);
@@ -777,45 +880,39 @@ function getPaperTableScaleTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** Vintage Gold serif badge banner texture for front apron. */
-function buildGoldBadgeTexture(title = "PLATEN", subtitle = "3D MECHANICAL TYPEWRITER"): THREE.CanvasTexture {
+/** Authentic 1930s Standart Portable gilded gold decal texture for front lip. */
+function buildGoldBadgeTexture(title = "Standart Portable", subtitle = "Typewriter"): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
-  canvas.height = 160;
+  canvas.height = 140;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#121214";
-  ctx.fillRect(0, 0, 1024, 160);
-
-  ctx.strokeStyle = "#c89d46";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(12, 12, 1000, 136);
-
-  ctx.strokeStyle = "#e8c36b";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(20, 20, 984, 120);
-
-  for (const [cx, cy] of [
-    [20, 20],
-    [1004, 20],
-    [20, 140],
-    [1004, 140],
-  ]) {
-    ctx.fillStyle = "#ffd572";
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.clearRect(0, 0, 1024, 140);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#e8c36b";
-  ctx.font = "bold 60px 'Cinzel', 'Playfair Display', 'Georgia', serif";
-  ctx.fillText(title, 512, 64);
 
-  ctx.fillStyle = "#ba964c";
-  ctx.font = "bold 22px 'Cinzel', 'Georgia', serif";
-  ctx.fillText(subtitle, 512, 120);
+  const fullText = subtitle ? `${title} ${subtitle}` : title;
+
+  // Deep letterpress drop shadow
+  ctx.font = "bold 58px 'Cinzel', 'Playfair Display', 'Baskerville', 'Georgia', serif";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.9)";
+  ctx.fillText(fullText, 512, 73);
+
+  // Gilded metallic gold gradient fill
+  const goldGrad = ctx.createLinearGradient(0, 30, 0, 105);
+  goldGrad.addColorStop(0.0, "#fff0b3");
+  goldGrad.addColorStop(0.3, "#e6c25e");
+  goldGrad.addColorStop(0.7, "#c99a32");
+  goldGrad.addColorStop(1.0, "#8a6114");
+
+  ctx.fillStyle = goldGrad;
+  ctx.fillText(fullText, 512, 70);
+
+  // Fine specular highlight line
+  ctx.lineWidth = 1.0;
+  ctx.strokeStyle = "rgba(255, 245, 200, 0.55)";
+  ctx.strokeText(fullText, 512, 70);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1082,7 +1179,11 @@ export function sampleLoopPath(s: number, p: LoopPathParams): [number, number] {
  *  - 'scroll': Closed-loop over-the-top conveyor ribbon with continuous dynamic scrolling.
  *  - 'sheet': Standard single A4 sheet with fixed length and visible trailing edge drain into roller.
  */
-function buildPaperMesh(paper: PaperTexture): {
+export function buildPaperMesh(
+  paper: PaperTexture,
+  customPathParams?: Partial<PaperPathParams>,
+  customLoopParams?: Partial<LoopPathParams>,
+): {
   mesh: THREE.Mesh;
   update: (line: number, mode?: "sheet" | "scroll") => void;
 } {
@@ -1133,6 +1234,7 @@ function buildPaperMesh(paper: PaperTexture): {
     feedAngle: TILT_ANGLE,
     trayLength: 10.0,
     uprightLength: 35.0,
+    ...customPathParams,
   };
 
   const loopParams: LoopPathParams = {
@@ -1140,6 +1242,7 @@ function buildPaperMesh(paper: PaperTexture): {
     platenRadius: PLATEN.r + 0.08, // Increased from 0.03 to 0.08 (0.8mm clearance)
     topCenter: new THREE.Vector3(0, PLATEN.y + 10.5, PLATEN.z - 1.4),
     topRadius: 0.45 + 0.04,
+    ...customLoopParams,
   };
 
   const sArcEnd = pathParams.trayLength + Math.PI * pathParams.platenRadius;
@@ -1322,7 +1425,9 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
                 ? "Backspace key: drives the pawl back"
                 : def.kind === "shift"
                   ? "Shift key: lifts the whole type basket"
-                  : "Tab key: releases carriage to next stop",
+                  : def.kind === "return"
+                    ? "Return key: returns carriage and advances line"
+                    : "Tab key: releases carriage to next stop",
         system: "keyboard",
         stagger: 0 + def.row * 0.012,
         offset: { pz: 5.5 + def.row * 1.4, py: -2.2 - def.row * 0.9 },
@@ -1337,41 +1442,49 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
           rim.scale.x = def.w * KEY_SPACING - 0.6;
           rim.scale.z = 0.75;
         }
-        rim.position.y = 0.28;
+        rim.position.y = 0.35;
         rim.castShadow = true;
         inner.add(rim);
         const top = new THREE.Mesh(topGeometry, mats.keyTop);
         top.scale.x = rim.scale.x * 0.92;
         top.scale.z = rim.scale.z * 0.92;
-        top.position.y = 0.56;
+        top.position.y = 0.48;
         inner.add(top);
         if (def.labelTop || def.labelBottom) {
           const label = new THREE.Mesh(
             labelGeometry,
-            new THREE.MeshBasicMaterial({ map: keycapTexture(def.labelTop, def.labelBottom), transparent: true }),
+            new THREE.MeshStandardMaterial({
+              map: keycapTexture(def.labelTop, def.labelBottom),
+              roughness: 0.22,
+              metalness: 0.05,
+              transparent: true,
+              alphaTest: 0.1,
+              depthWrite: false,
+            }),
           );
           label.scale.x = top.scale.x;
           label.scale.z = top.scale.z;
           label.rotation.x = -Math.PI / 2;
-          label.position.y = 0.62;
+          label.position.y = 0.54;
+          label.castShadow = false;
           inner.add(label);
         }
 
-        // Underside vertical nickel key stem collar connecting down to lever riser
+        // Underside vertical rectangular nickel key stem matching Standart Portable wireframe
         if (def.kind !== "space") {
-          const stemCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.45, 14), mats.nickel);
-          stemCollar.position.y = 0.02;
+          const stemLength = 0.85 + def.row * 0.35;
+          const rectStem = boxMesh(0.14, stemLength, 0.24, mats.nickel);
+          rectStem.position.y = -stemLength / 2 + 0.12;
+          rectStem.castShadow = true;
+          inner.add(rectStem);
+
+          const stemCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 16), mats.nickel);
+          stemCollar.position.y = 0.08;
           inner.add(stemCollar);
 
-          // Nickel clamping flange bracket connecting keycap to the vertical lever riser blade
-          const clampBracket = boxMesh(0.12, 0.38, 0.28, mats.nickel);
-          clampBracket.position.y = -0.10;
-          inner.add(clampBracket);
-
-          // Brass cross-rivet pin fastening keycap to lever riser
-          const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 10), mats.brass);
+          const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), mats.steelDark);
           rivet.rotation.z = Math.PI / 2;
-          rivet.position.y = -0.10;
+          rivet.position.y = -0.15;
           inner.add(rivet);
         } else {
           // Spacebar dual mounting posts and rocker brackets
@@ -1407,7 +1520,7 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
         stagger: 0.14 + def.row * 0.012,
         offset: { py: -4.2, pz: 1.6 },
         upstream: [`key.${def.code}`],
-        downstream: isChar ? [`link.${def.code}`] : def.kind === "space" ? ["universalBar"] : [],
+        downstream: isChar ? [`link.${def.code}`] : def.kind === "space" ? ["universalBar"] : def.kind === "return" ? ["carriage.returnLever"] : [],
       },
       (group) => {
         group.position.set(position.x, LEVER_PIVOT.y, LEVER_PIVOT.z);
@@ -1558,7 +1671,7 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
     if (def.kind !== "char") continue;
     typebarInfo[def.typebar] = buildTypebar(def.typebar, def.labelTop, def.lower!, def.upper!, false);
   }
-  typebarInfo[IME_TYPEBAR] = buildTypebar(IME_TYPEBAR, "U", "u●", "U●", true);
+  typebarInfo[IME_TYPEBAR] = buildTypebar(IME_TYPEBAR, "U", "u.", "U.", true);
 
   /* ------------------------------- Link rods ---------------------------- */
 
@@ -1758,18 +1871,73 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
     (group) => {
       group.position.set(0, 13.8, -1.48);
 
-      // Central mounting bracket stem
-      const stem = boxMesh(0.35, 1.2, 0.24, mats.nickel);
-      stem.position.set(0, -0.5, 0);
-      group.add(stem);
+      // 1. Heavy cast iron/steel mounting base plate bolted to segment casting
+      const basePlate = roundedBoxMesh(1.6, 0.65, 0.42, 0.1, 0.04, mats.castIron);
+      basePlate.position.set(0, -0.85, 0.05);
+      basePlate.castShadow = true;
+      group.add(basePlate);
 
-      // Twin polished nickel funneling wings forming the V-notch
+      // Twin hex mounting bolts
       for (const side of [-1, 1]) {
-        const wing = boxMesh(0.12, 0.95, 0.28, mats.nickel);
-        wing.position.set(side * 0.28, 0.2, 0);
-        wing.rotation.z = side * -0.26;
-        group.add(wing);
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 12), mats.steelDark);
+        bolt.position.set(side * 0.55, -0.85, 0.26);
+        bolt.rotation.x = Math.PI / 2;
+        group.add(bolt);
       }
+
+      // 2. Stamped chrome upright pillar with central lightening/slug clearance slot
+      const pillarL = boxMesh(0.18, 1.4, 0.22, mats.nickel);
+      pillarL.position.set(-0.32, -0.15, 0);
+      pillarL.castShadow = true;
+      group.add(pillarL);
+
+      const pillarR = boxMesh(0.18, 1.4, 0.22, mats.nickel);
+      pillarR.position.set(0.32, -0.15, 0);
+      pillarR.castShadow = true;
+      group.add(pillarR);
+
+      // Lower cross tie bridging the pillar uprights
+      const tie = boxMesh(0.82, 0.22, 0.2, mats.nickel);
+      tie.position.set(0, -0.5, 0);
+      group.add(tie);
+
+      // 3. Mirror-nickel funneling guide jaws forming the precision V-notch
+      for (const side of [-1, 1]) {
+        const jaw = boxMesh(0.14, 1.05, 0.32, mats.nickel);
+        jaw.position.set(side * 0.32, 0.35, 0.04);
+        jaw.rotation.z = side * -0.28;
+        jaw.castShadow = true;
+        group.add(jaw);
+
+        // Flared lead-in lip chamfers
+        const flare = boxMesh(0.12, 0.45, 0.24, mats.nickel);
+        flare.position.set(side * 0.52, 0.72, 0.06);
+        flare.rotation.z = side * -0.65;
+        group.add(flare);
+
+        // Ribbon vibrator guide loop ears framing the strike aperture
+        const loopOuter = rodBetween(
+          new THREE.Vector3(side * 0.42, 0.05, 0.18),
+          new THREE.Vector3(side * 0.78, 0.42, 0.22),
+          0.045,
+          mats.nickel,
+        );
+        group.add(loopOuter);
+
+        const loopTop = rodBetween(
+          new THREE.Vector3(side * 0.78, 0.42, 0.22),
+          new THREE.Vector3(side * 0.38, 0.58, 0.18),
+          0.045,
+          mats.nickel,
+        );
+        group.add(loopTop);
+      }
+
+      // 4. Rear hardened steel platen strike anvil backing lip
+      const anvil = boxMesh(0.42, 0.75, 0.15, mats.steelDark);
+      anvil.position.set(0, 0.45, -0.16);
+      group.add(anvil);
+
       return null;
     },
   );
@@ -2246,23 +2414,123 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
         const inner = new THREE.Group();
         group.add(inner);
 
-        // Ergonomic curved chrome return arm
-        const arm = rodBetween(new THREE.Vector3(0, 0, 0), new THREE.Vector3(-2.6, 3.4, 0.8), 0.16, mats.nickel);
+        // 1. Pivot flange and bearing hub attached to carriage cheek
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.38, 18), mats.nickel);
+        hub.rotation.z = Math.PI / 2;
+        group.add(hub);
+
+        const hubBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 14), mats.steelDark);
+        hubBolt.rotation.z = Math.PI / 2;
+        group.add(hubBolt);
+
+        // Torsion return spring visible behind pivot
+        const spring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 20), mats.steelDark);
+        spring.position.set(0.2, 0, 0);
+        spring.rotation.y = Math.PI / 2;
+        group.add(spring);
+
+        // 2. Smoothly curved 1930s Standart Portable return lever arm (Catmull-Rom tube)
+        const armCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(-0.35, 0.5, 0.7),
+          new THREE.Vector3(-0.65, 1.4, 1.8),
+          new THREE.Vector3(-0.95, 2.4, 2.9),
+          new THREE.Vector3(-1.15, 3.1, 3.8),
+        ]);
+        const armGeo = new THREE.TubeGeometry(armCurve, 28, 0.14, 10, false);
+        const arm = new THREE.Mesh(armGeo, mats.nickel);
         arm.castShadow = true;
         inner.add(arm);
 
-        // Sculpted return paddle grip
-        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.8, 14), mats.keyRim);
-        grip.position.set(-2.8, 3.6, 0.9);
-        grip.rotation.x = Math.PI / 2;
-        inner.add(grip);
+        // 3. Ergonomically sculpted thumb paddle at the tip
+        const paddleGroup = new THREE.Group();
+        paddleGroup.position.set(-1.15, 3.1, 3.8);
+        paddleGroup.rotation.set(0.38, -0.15, 0.2);
+
+        // Main chrome paddle blade with rounded bevels
+        const paddleBlade = roundedBoxMesh(1.15, 0.22, 2.1, 0.18, 0.05, mats.nickel);
+        paddleBlade.castShadow = true;
+        paddleGroup.add(paddleBlade);
+
+        // Inset black celluloid thumb contact pad
+        const paddleGrip = roundedBoxMesh(0.75, 0.08, 1.6, 0.12, 0.03, mats.keyRim);
+        paddleGrip.position.set(0, 0.12, 0);
+        paddleGroup.add(paddleGrip);
+
+        inner.add(paddleGroup);
         return inner;
       },
     );
     refs.returnLeverAction = action!;
   }
 
+  addPart(
+    carriageGroup,
+    {
+      id: "carriage.paperBail",
+      label: "Paper bail bar",
+      fn: "Hinged nickel bar with vulcanized rubber pinch rollers pressing paper against the platen",
+      system: "carriage",
+      stagger: 0.77,
+      offset: { py: 2.2, pz: 1.6 },
+      parentId: "carriage.body",
+      upstream: ["paper.sheet"],
+      downstream: [],
+    },
+    (group) => {
+      // Positioned across the front crown of the platen directly on the emerging paper
+      group.position.set(0, PLATEN.y + 1.62, PLATEN.z + 1.88);
 
+      // 1. Polished cylindrical nickel cross bar
+      const barGeo = new THREE.CylinderGeometry(0.08, 0.08, PLATEN.len - 0.4, 16);
+      const barMesh = new THREE.Mesh(barGeo, mats.nickel);
+      barMesh.rotation.z = Math.PI / 2;
+      barMesh.castShadow = true;
+      group.add(barMesh);
+
+      // 2. Left and right bail support pivot arms reaching back to carriage end plates
+      for (const side of [-1, 1]) {
+        const armLength = 2.45;
+        const armGeo = new THREE.BoxGeometry(0.12, 0.28, armLength);
+        const armMesh = new THREE.Mesh(armGeo, mats.nickel);
+        armMesh.position.set(side * ((PLATEN.len - 0.4) / 2 + 0.1), -0.75, -1.05);
+        armMesh.rotation.x = -Math.PI / 4.8;
+        group.add(armMesh);
+
+        // Brass pivot bushing screws at end plates
+        const pivotScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 12), mats.brass);
+        pivotScrew.position.set(side * ((PLATEN.len - 0.4) / 2 + 0.2), -1.55, -2.15);
+        pivotScrew.rotation.z = Math.PI / 2;
+        group.add(pivotScrew);
+
+        // Knurled finger lift tabs on both bar ends
+        const liftTab = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.45, 14), mats.nickel);
+        liftTab.position.set(side * ((PLATEN.len - 0.4) / 2 + 0.25), 0.14, 0.14);
+        liftTab.rotation.x = Math.PI / 4;
+        group.add(liftTab);
+      }
+
+      // 3. Twin sliding vulcanized rubber pinch rollers with polished nickel end collars
+      for (const x of [-5.5, 5.5]) {
+        // Black rubber tire
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 20), mats.rubber);
+        tire.position.x = x;
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        group.add(tire);
+
+        // Polished nickel retainers on both sides of each rubber tire
+        for (const collarSide of [-1, 1]) {
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 16), mats.nickel);
+          collar.position.x = x + collarSide * 0.48;
+          collar.rotation.z = Math.PI / 2;
+          group.add(collar);
+        }
+      }
+
+      return null;
+    },
+  );
 
   for (const x of [-7, 7]) {
     addPart(
@@ -2288,6 +2556,51 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
     );
   }
 
+  addPart(
+    carriageGroup,
+    {
+      id: "carriage.marginRail",
+      label: "Margin stop rail",
+      fn: "Graduated nickel scale bar carrying the adjustable margin stop blocks",
+      system: "carriage",
+      stagger: 0.8,
+      offset: { py: -1.2, pz: -1.5 },
+      parentId: "carriage.body",
+      upstream: [],
+      downstream: ["carriage.marginStopL", "carriage.marginStopR"],
+    },
+    (group) => {
+      group.position.set(0, 13.5, -5.0);
+
+      // Graduated nickel scale bar
+      const bar = roundedBoxMesh(22.6, 0.35, 0.22, 0.05, 0.02, mats.nickel);
+      bar.castShadow = true;
+      group.add(bar);
+
+      // Etched column division ticks along the bar
+      for (let i = -10; i <= 10; i++) {
+        const isMajor = i % 5 === 0;
+        const tick = boxMesh(0.06, isMajor ? 0.28 : 0.16, 0.04, mats.steelDark);
+        tick.position.set(i * 1.0, 0, 0.12);
+        group.add(tick);
+      }
+
+      // Left and right mounting stanchions connecting rail to carriage frame
+      for (const side of [-1, 1]) {
+        const stanchion = boxMesh(0.28, 0.85, 0.65, mats.castIron);
+        stanchion.position.set(side * 11.2, -0.28, 0.25);
+        group.add(stanchion);
+
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12), mats.nickel);
+        bolt.position.set(side * 11.2, 0, -0.15);
+        bolt.rotation.x = Math.PI / 2;
+        group.add(bolt);
+      }
+
+      return null;
+    },
+  );
+
   for (const x of [-8.6, 8.6]) {
     addPart(
       carriageGroup,
@@ -2303,12 +2616,71 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
         downstream: ["carriage.body"],
       },
       (group) => {
-        group.position.set(x, 12.75, -2.35);
-        group.add(boxMesh(0.5, 1, 0.5, mats.brass));
+        group.position.set(x, 13.5, -5.0);
+
+        // Precision clamping block wrapped around the rail
+        const block = roundedBoxMesh(0.9, 0.65, 0.55, 0.08, 0.04, mats.nickel);
+        block.castShadow = true;
+        group.add(block);
+
+        // Sprung knurled thumb release lever on top
+        const lever = roundedBoxMesh(0.45, 0.55, 0.28, 0.05, 0.02, mats.brass);
+        lever.position.set(0, 0.5, 0);
+        lever.rotation.x = -0.18;
+        group.add(lever);
+
+        // Downward index pointer indicating line position
+        const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 3), mats.steelDark);
+        pointer.position.set(0, -0.42, 0.28);
+        pointer.rotation.z = Math.PI;
+        group.add(pointer);
+
         return null;
       },
     );
   }
+
+  addPart(
+    carriageGroup,
+    {
+      id: "carriage.escapementRack",
+      label: "Carriage escapement gear rack",
+      fn: "Precision milled toothed rack along carriage base engaging the escapement pinion",
+      system: "carriage",
+      stagger: 0.82,
+      offset: { py: -2.0, pz: -2.0 },
+      parentId: "carriage.body",
+      upstream: ["escapement.starWheel"],
+      downstream: ["carriage.body"],
+    },
+    (group) => {
+      group.position.set(0, 11.8, -4.3);
+
+      // Main steel rack bar
+      const rackBar = boxMesh(22.8, 0.42, 0.35, mats.steelDark);
+      rackBar.castShadow = true;
+      group.add(rackBar);
+
+      // Fine precision gear teeth along the rear face
+      const toothCount = 76;
+      const toothPitch = 22.0 / toothCount;
+      for (let i = 0; i < toothCount; i++) {
+        const tx = -11.0 + (i + 0.5) * toothPitch;
+        const tooth = boxMesh(toothPitch * 0.48, 0.38, 0.12, mats.steelDark);
+        tooth.position.set(tx, 0, -0.22);
+        group.add(tooth);
+      }
+
+      // Left and right mounting brackets fastening rack to carriage side plates
+      for (const side of [-1, 1]) {
+        const bracket = boxMesh(0.3, 0.75, 0.65, mats.castIron);
+        bracket.position.set(side * 11.2, 0.1, 0.15);
+        group.add(bracket);
+      }
+
+      return null;
+    },
+  );
 
   {
     const { action } = addPart(
@@ -2941,6 +3313,54 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
     },
   );
 
+  addPart(
+    root,
+    {
+      id: "frame.ribbonSelector",
+      label: "Ribbon color indicator selector",
+      fn: "Bichrome ribbon switch shifting between black, red, and stencil positions",
+      system: "frame",
+      stagger: 0.65,
+      offset: { py: -1.0, px: 2.0 },
+    },
+    (group) => {
+      group.position.set(8.2, 8.8, 0.6);
+
+      // Arc guide slot plate on the right shoulder deck
+      const slotPlate = roundedBoxMesh(1.2, 0.12, 1.6, 0.08, 0.02, mats.enamelPanel);
+      group.add(slotPlate);
+
+      // Arc slot cutout indicator
+      const arcSlot = boxMesh(0.12, 0.14, 0.95, mats.steelDark);
+      arcSlot.position.set(0, 0.02, 0);
+      group.add(arcSlot);
+
+      // Color index dots (Black, White/Stencil, Red)
+      const dotColors = [0x111111, 0xf0f0f0, 0xb81818];
+      const dotZ = [-0.35, 0.0, 0.35];
+      for (let i = 0; i < 3; i++) {
+        const dot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.06, 0.08, 10),
+          new THREE.MeshStandardMaterial({ color: dotColors[i], roughness: 0.3, metalness: 0.2 }),
+        );
+        dot.position.set(0.32, 0.05, dotZ[i]);
+        group.add(dot);
+      }
+
+      // Vertical polished chrome selector lever with knurled thumb knob
+      const lever = boxMesh(0.1, 0.85, 0.14, mats.nickel);
+      lever.position.set(0, 0.42, -0.15);
+      lever.rotation.x = -0.18;
+      group.add(lever);
+
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), mats.nickel);
+      knob.position.set(0, 0.82, -0.22);
+      group.add(knob);
+
+      return null;
+    },
+  );
+
   /* -------------------------------- Frame ------------------------------- */
 
   addPart(
@@ -3108,21 +3528,18 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
       sill.castShadow = true;
       group.add(sill);
 
-      // Polished brass badge backing plate
-      const badgePlate = boxMesh(12.2, 1.5, 0.15, mats.brass);
-      badgePlate.position.set(0, -1.3, 0.82);
-      badgePlate.rotation.x = 0.08;
-      group.add(badgePlate);
-
-      // Gold badge banner: "PLATEN: 3D TYPEWRITER"
+      // Gilded gold badge decal directly on glossy enamel sill: "Standart Portable Typewriter"
       const badgeName = new THREE.Mesh(
         new THREE.PlaneGeometry(12.0, 1.4),
-        new THREE.MeshBasicMaterial({
-          map: buildGoldBadgeTexture("PLATEN", "3D MECHANICAL TYPEWRITER"),
+        new THREE.MeshStandardMaterial({
+          map: buildGoldBadgeTexture("Standart Portable", "Typewriter"),
+          roughness: 0.22,
+          metalness: 0.94,
           transparent: true,
+          depthWrite: false,
         }),
       );
-      badgeName.position.set(0, -1.3, 0.91);
+      badgeName.position.set(0, -1.3, 0.82);
       badgeName.rotation.x = 0.08;
       group.add(badgeName);
 

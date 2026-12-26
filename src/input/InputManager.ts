@@ -183,7 +183,7 @@ export class InputManager {
     if (event.code === "Enter") {
       event.preventDefault();
       this.core.ledger.record("return", "Enter", "\n", manuscript.cursor.col, manuscript.cursor.line, manuscript.cursor.page);
-      machine.carriageReturn();
+      machine.press("Enter");
       return;
     }
     if (event.code === "CapsLock") {

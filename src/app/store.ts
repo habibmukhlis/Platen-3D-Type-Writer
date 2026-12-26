@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { MachineTheme } from "../scene/Materials";
 
 export type CameraMode = "write" | "paper" | "mechanism" | "inspect";
+export type ModelStyle = "procedural" | "gltf";
 
 export interface Stats {
   chars: number;
@@ -39,6 +40,9 @@ interface AppState {
 
   cameraMode: CameraMode;
   setCameraMode: (mode: CameraMode) => void;
+
+  modelStyle: ModelStyle;
+  setModelStyle: (style: ModelStyle) => void;
 
   machineTheme: MachineTheme;
   setMachineTheme: (theme: MachineTheme) => void;
@@ -184,6 +188,9 @@ export const useStore = create<AppState>((set, get) => ({
   cameraMode: "write",
   setCameraMode: (cameraMode) => set({ cameraMode }),
 
+  modelStyle: "gltf",
+  setModelStyle: (modelStyle) => set({ modelStyle }),
+
   machineTheme: "midnight",
   setMachineTheme: (machineTheme) => set({ machineTheme }),
 
@@ -203,8 +210,8 @@ export const useStore = create<AppState>((set, get) => ({
   toggleStudioLight: () => set((s) => ({ studioLightEnabled: !s.studioLightEnabled })),
   setStudioLightEnabled: (studioLightEnabled) => set({ studioLightEnabled }),
 
-  reflectionsEnabled: false,
-  reflectionIntensity: 1.0,
+  reflectionsEnabled: true,
+  reflectionIntensity: 0.85,
   toggleReflections: () =>
     set((s) => {
       const nextEnabled = !s.reflectionsEnabled;

@@ -91,6 +91,7 @@ export class MachineState {
   returnAnim: ReturnAnim | null = null;
   shiftTarget = 0;
   shiftDownCount = 0;
+  keyStates = new Map<string, { code: string; pressTime: number; releaseTime: number | null }>();
   private actorId = 1;
   private ribbonCharsSinceReverse = 0;
   private bellFlashUntil = 0;
@@ -148,12 +149,29 @@ export class MachineState {
     return col;
   }
 
+  recordKeyStroke(code: string): void {
+    this.keyStates.set(code, {
+      code,
+      pressTime: this.now,
+      releaseTime: null,
+    });
+  }
+
+  releaseKeyStroke(code: string): void {
+    const stroke = this.keyStates.get(code);
+    if (stroke && stroke.releaseTime === null) {
+      stroke.releaseTime = this.now;
+    }
+  }
+
   press(code: string, options: PressOptions = {}): boolean {
     if (options.repeat && code !== "Backspace") return false;
     if (code === "CapsLock") {
       if (this.canType) {
         this.capsLock = !this.capsLock;
+        this.recordKeyStroke("CapsLock");
         this.bus.emit("shiftChange", { engaged: this.shiftEngaged });
+        this.bus.emit("keyTravel", { code: "CapsLock", kind: "shift" });
       }
       return this.canType;
     }
@@ -164,11 +182,16 @@ export class MachineState {
     const def = KEY_BY_CODE[code];
     if (!def) return false;
     this.pressed.add(code);
+    this.recordKeyStroke(code);
     switch (def.kind) {
       case "shift":
         this.shiftDownCount++;
         this.bus.emit("shiftChange", { engaged: this.shiftEngaged });
+        this.bus.emit("keyTravel", { code, kind: "shift" });
         return true;
+      case "return":
+        this.bus.emit("keyTravel", { code, kind: "return" });
+        return this.carriageReturn();
       case "space":
         return this.enqueue({ code, kind: "space", char: null, typebar: -1, viaUnicodeAdapter: false });
       case "backspace": {
@@ -239,6 +262,7 @@ export class MachineState {
 
   release(code: string): void {
     this.pressed.delete(code);
+    this.releaseKeyStroke(code);
     const def = KEY_BY_CODE[code];
     if (def?.kind === "shift") {
       this.shiftDownCount = Math.max(0, this.shiftDownCount - 1);
@@ -248,6 +272,9 @@ export class MachineState {
 
   releaseAll(): void {
     this.pressed.clear();
+    for (const stroke of this.keyStates.values()) {
+      if (stroke.releaseTime === null) stroke.releaseTime = this.now;
+    }
     if (this.shiftDownCount > 0) {
       this.shiftDownCount = 0;
       this.bus.emit("shiftChange", { engaged: this.shiftEngaged });
@@ -260,6 +287,8 @@ export class MachineState {
       return false;
     }
     if (this.returnAnim) return false;
+    this.recordKeyStroke("Enter");
+    this.bus.emit("keyTravel", { code: "Enter", kind: "return" });
     this.returnAnim = { start: this.now, docApplied: false };
     this.bus.emit("carriageReturnStart", {});
     return true;
@@ -330,6 +359,7 @@ export class MachineState {
       clashDelayed: clash,
       viaUnicodeAdapter: press.viaUnicodeAdapter,
     };
+    this.recordKeyStroke(press.code);
     this.actors.push(actor);
     if (clash) this.bus.emit("clash", { code: press.code, delayMs: CLASH_DELAY_MS });
     if (start <= this.now) this.bus.emit("keyTravel", { code: press.code, kind: press.kind });
@@ -401,6 +431,18 @@ export class MachineState {
     }
     if (this.actors.length > 32 || (this.actors.length > 0 && this.actors[0].rested)) {
       this.actors = this.actors.filter((a) => !a.rested || this.now - a.start < TYPEBAR_CYCLE_MS + 100);
+    }
+
+    // Prune completed key stroke states
+    if (this.keyStates.size > 0) {
+      for (const [code, state] of this.keyStates) {
+        if (state.releaseTime !== null && !this.pressed.has(code)) {
+          const returnStart = Math.max(state.releaseTime, state.pressTime + 65);
+          if (this.now - returnStart > 120) {
+            this.keyStates.delete(code);
+          }
+        }
+      }
     }
 
     // --- Basket shift easing (~120ms) ---
@@ -511,21 +553,64 @@ export class MachineState {
     }
   }
 
-  /** Keycap depression curve: 0–22ms down, held to 75ms, returned by 140ms. */
+  /**
+   * Smooth mechanical key depression and spring return curve.
+   * - Downstroke: 0–22ms rapid downward travel into mechanical stop.
+   * - Bottom-out hold: Sustained while physically pressed (or minimum 65ms mechanical trip travel).
+   * - Spring return: Smooth realistic spring restoration (70ms return with Hermite smoothstep deceleration).
+   */
   keyDip(code: string): number {
     let dip = 0;
+    const state = this.keyStates.get(code);
+    if (state) {
+      const elapsed = this.now - state.pressTime;
+      if (elapsed >= 0) {
+        const DOWN_MS = 22;
+        const MIN_HOLD_MS = 65;
+        const RETURN_MS = 70;
+
+        if (elapsed < DOWN_MS) {
+          dip = easeOutQuad(elapsed / DOWN_MS);
+        } else {
+          const isHeld = state.releaseTime === null || this.pressed.has(code);
+          if (isHeld) {
+            dip = 1;
+          } else {
+            const returnStartTime = Math.max(state.releaseTime ?? this.now, state.pressTime + MIN_HOLD_MS);
+            const returnElapsed = this.now - returnStartTime;
+            if (returnElapsed <= 0) {
+              dip = 1;
+            } else if (returnElapsed < RETURN_MS) {
+              const p = returnElapsed / RETURN_MS;
+              const t = 1 - p;
+              dip = t * t * (3 - 2 * t);
+            } else {
+              dip = 0;
+            }
+          }
+        }
+      }
+    }
+
+    // Also factor in active actors (handles clash delays and simulated keystrokes)
     for (const actor of this.actors) {
       if (actor.code !== code) continue;
       const elapsed = this.now - actor.start;
       if (elapsed < 0) continue;
-      let value: number;
-      if (elapsed < 22) value = easeOutQuad(elapsed / 22);
-      else if (elapsed < 75) value = 1;
-      else if (elapsed < 140) value = 1 - easeInOutQuad((elapsed - 75) / 65);
-      else value = 0;
-      dip = Math.max(dip, value);
+      let actorDip = 0;
+      if (elapsed < 22) {
+        actorDip = easeOutQuad(elapsed / 22);
+      } else if (elapsed < 75) {
+        actorDip = 1;
+      } else if (elapsed < 145) {
+        const p = (elapsed - 75) / 70;
+        const t = 1 - p;
+        actorDip = t * t * (3 - 2 * t);
+      }
+      dip = Math.max(dip, actorDip);
     }
-    return dip;
+
+    return Math.min(1, Math.max(0, dip));
   }
 
   /** Typebar swing: visible smooth rise 0–70ms, contacts 70–80ms, snappy return by 150ms. */

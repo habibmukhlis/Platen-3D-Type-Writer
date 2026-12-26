@@ -12,6 +12,7 @@ import { ExportDrawer } from "./ExportDrawer";
 import { CustomizeDrawer } from "./CustomizeDrawer";
 import { VerifyDrawer } from "./VerifyDrawer";
 import { MainMenuModal } from "./MainMenuModal";
+import { Menu } from "lucide-react";
 
 export function Overlay({ manager }: { manager: InputManager | null }) {
   const state = useStore();
@@ -99,7 +100,7 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
           aria-expanded={state.sidebarOpen}
           title="Toggle Navigation Menu (ESC)"
         >
-          <span className="menu-icon-bars">☰</span>
+          <Menu size={16} className="menu-icon-bars" />
           <span className="menu-btn-label">MENU</span>
         </button>
 

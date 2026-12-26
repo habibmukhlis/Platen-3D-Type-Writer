@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Environment } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { ContactShadows, Environment } from "@react-three/drei";
 import { useStore } from "../app/store";
 import { applyReflectionSettings, buildMaterials } from "./Materials";
 
 /** Museum & studio lighting: warm key spot, fill, and store-driven intensity/warmth. */
 export function Lighting() {
   const keySpot = useRef<THREE.SpotLight>(null);
-  const { scene } = useThree();
 
   const lightIntensity = useStore((s) => s.lightIntensity);
   const lightWarmth = useStore((s) => s.lightWarmth);
@@ -25,20 +23,16 @@ export function Lighting() {
   const effectiveDeskLamp = deskLampEnabled ? deskLampIntensity : 0;
   const effectiveReflection = reflectionsEnabled ? reflectionIntensity : 0;
 
-  // When reflections are turned off, completely wipe the HDR environment map from the scene
-  useEffect(() => {
-    if (!reflectionsEnabled || effectiveReflection <= 0) {
-      scene.environment = null;
-    }
-  }, [reflectionsEnabled, effectiveReflection, scene]);
-
   return (
     <group>
-      {reflectionsEnabled && effectiveReflection > 0 && (
-        <Environment preset="city" environmentIntensity={effectiveReflection} />
-      )}
+      {/* Environmental IBL: Studio preset provides clean photographic softbox reflections on glossy lacquer enamel and chrome */}
+      <Environment
+        preset="studio"
+        environmentIntensity={reflectionsEnabled && effectiveReflection > 0 ? Math.max(0.65, effectiveReflection) : 0.42}
+      />
+
       {/* Studio Ambient & Environmental Fill */}
-      <ambientLight intensity={0.55 * effectiveStudio} color={lightWarmth} />
+      <ambientLight intensity={0.45 * effectiveStudio} color={lightWarmth} />
 
       {/* Desk Lamp Focused Key Spotlight */}
       <spotLight
@@ -57,22 +51,35 @@ export function Lighting() {
 
       {/* Studio Main Key Spotlight */}
       <spotLight
-        position={[24, 24, 28]}
+        position={[24, 26, 28]}
         angle={0.88}
         penumbra={0.75}
-        intensity={1050 * effectiveStudio}
+        intensity={980 * effectiveStudio}
         color={lightWarmth}
         target-position={[0, 8, 0]}
       />
 
-      {/* Studio Key Directional Overhead */}
-      <directionalLight position={[12, 24, 16]} intensity={2.2 * effectiveStudio} color={lightWarmth} />
+      {/* Studio Key Directional Overhead with Crisp Soft Shadows */}
+      <directionalLight
+        position={[14, 28, 18]}
+        intensity={2.4 * effectiveStudio}
+        color={lightWarmth}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.00015}
+        shadow-camera-near={1}
+        shadow-camera-far={65}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+      />
 
       {/* Studio Soft Rim Light */}
-      <directionalLight position={[-18, 18, -24]} intensity={1.2 * effectiveStudio} color={0xa9bed8} />
+      <directionalLight position={[-18, 18, -24]} intensity={1.3 * effectiveStudio} color={0xa9bed8} />
 
       {/* Studio Front Diffuse Point Fill */}
-      <pointLight position={[0, 22, 20]} intensity={85 * effectiveStudio} color={lightWarmth} />
+      <pointLight position={[0, 22, 20]} intensity={75 * effectiveStudio} color={lightWarmth} />
     </group>
   );
 }
@@ -91,8 +98,8 @@ export function DeskSet() {
   }, [materials, reflectionsEnabled, reflectionIntensity]);
 
   const bulbEmissive = deskLampEnabled ? deskLampIntensity * 2.8 : 0.0;
-  const lampMetalRoughness = reflectionsEnabled && reflectionIntensity > 0.001 ? 0.35 : 0.65;
-  const lampMetalness = reflectionsEnabled && reflectionIntensity > 0.001 ? 0.8 : 0.4;
+  const lampMetalRoughness = reflectionsEnabled && reflectionIntensity > 0.001 ? 0.28 : 0.55;
+  const lampMetalness = reflectionsEnabled && reflectionIntensity > 0.001 ? 0.9 : 0.5;
 
   return (
     <group>
@@ -100,6 +107,16 @@ export function DeskSet() {
         <boxGeometry args={[110, 2.4, 64]} />
         <primitive object={materials.wood} attach="material" />
       </mesh>
+      {/* Soft photographic contact shadow grounding under typewriter base */}
+      <ContactShadows
+        position={[0, 2.405, 2.8]}
+        opacity={0.62}
+        scale={44}
+        blur={2.0}
+        far={10}
+        resolution={1024}
+        color="#000000"
+      />
       <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[300, 300]} />
         <meshStandardMaterial color={0x0a0908} roughness={0.95} envMapIntensity={0} />

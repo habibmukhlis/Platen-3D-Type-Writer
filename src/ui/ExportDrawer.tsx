@@ -10,6 +10,7 @@ import { buildCompleteArchive } from "../export/exportArchive";
 import { getCanvasVideoRecorder } from "../recorder/CanvasVideoRecorder";
 import { getKeystrokeLedger, type CadenceMetrics } from "../recorder/KeystrokeLedger";
 import { injectOwnershipWatermark } from "../steganography/SteganographyEncoder";
+import { Check, ShieldCheck, Square, Copy, Search } from "lucide-react";
 
 const FONT_URL = "fonts/CourierPrime-Regular.ttf";
 
@@ -365,8 +366,8 @@ export function ExportDrawer() {
         {lastExport && (
           <div className="export-result" role="status">
             <div style={{ fontWeight: 600, color: "var(--nickel)" }}>{lastExport.fileName}</div>
-            <div>
-              {(lastExport.size / 1024).toFixed(1)} KB · {lastExport.format} · <span style={{ color: "#72db8d" }}>✓ Sealed</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+              {(lastExport.size / 1024).toFixed(1)} KB · {lastExport.format} · <span style={{ color: "#72db8d", display: "inline-flex", alignItems: "center", gap: "3px" }}><Check size={13} /> Sealed</span>
             </div>
             {lastExport.note && <div className="field-note">{lastExport.note}</div>}
           </div>
@@ -375,7 +376,9 @@ export function ExportDrawer() {
         {/* --- PROOF OF HUMAN AUTHORSHIP SECTION --- */}
         <div className="export-proof-section">
           <div className="export-proof-header">
-            <span className="export-proof-badge">🛡️ PROOF OF HUMAN AUTHORSHIP</span>
+            <span className="export-proof-badge" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+              <ShieldCheck size={14} /> PROOF OF HUMAN AUTHORSHIP
+            </span>
           </div>
           <p className="export-proof-desc">
             {t("export.proofDesc")}
@@ -408,12 +411,17 @@ export function ExportDrawer() {
             onClick={doExportVideo}
             disabled={!recording && !hasVideo}
             aria-label="Export recorded WebM video proof"
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
           >
-            {recording
-              ? "⏹ STOP & SAVE VIDEO PROOF (.WEBM)"
-              : hasVideo
-                ? `EXPORT VIDEO PROOF (.WEBM) · ${videoSizeMb} MB`
-                : t("export.exportVideo")}
+            {recording ? (
+              <>
+                <Square size={13} /> STOP & SAVE VIDEO PROOF (.WEBM)
+              </>
+            ) : hasVideo ? (
+              `EXPORT VIDEO PROOF (.WEBM) · ${videoSizeMb} MB`
+            ) : (
+              t("export.exportVideo")
+            )}
           </button>
           {!recording && !hasVideo && (
             <div className="field-note dim" style={{ marginTop: "4px", textAlign: "center" }}>
@@ -435,7 +443,7 @@ export function ExportDrawer() {
           {/* Copy Text with Invisible Steganographic Seal */}
           <button
             className="hud-btn wide proof-btn"
-            style={{ marginTop: "8px" }}
+            style={{ marginTop: "8px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
             onClick={async () => {
               const text = manuscript.getText();
               if (!text.trim()) return;
@@ -451,20 +459,20 @@ export function ExportDrawer() {
             disabled={manuscript.charCount === 0}
             aria-label="Copy text with embedded zero-width invisible ownership watermark"
           >
-            📋 COPY WITH INVISIBLE SOVEREIGN SEAL
+            <Copy size={13} /> COPY WITH INVISIBLE SOVEREIGN SEAL
           </button>
 
           {/* Open Verifier Drawer */}
           <button
             className="hud-btn wide ghost"
-            style={{ marginTop: "8px", borderColor: "var(--line)" }}
+            style={{ marginTop: "8px", borderColor: "var(--line)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
             onClick={() => {
               setOpen(false);
               useStore.getState().setVerifyOpen(true);
             }}
             aria-label="Open Ownership Verifier"
           >
-            🔍 OPEN OWNERSHIP & CADENCE VERIFIER
+            <Search size={13} /> OPEN OWNERSHIP & CADENCE VERIFIER
           </button>
 
           <div className="field-note dim" style={{ marginTop: "6px", textAlign: "center" }}>

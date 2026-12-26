@@ -1,5 +1,6 @@
 import { useStore, type CameraMode } from "../app/store";
 import type { MachineTheme } from "../scene/Materials";
+import { Check } from "lucide-react";
 
 const THEMES: Array<{ id: MachineTheme; name: string; hex: string; desc: string }> = [
   { id: "midnight", name: "Midnight Black", hex: "#181818", desc: "Glossy Jet Enamel with nickel trim" },
@@ -88,6 +89,9 @@ export function CustomizeDrawer() {
   const cameraMode = useStore((s) => s.cameraMode);
   const setCameraMode = useStore((s) => s.setCameraMode);
 
+  const modelStyle = useStore((s) => s.modelStyle);
+  const setModelStyle = useStore((s) => s.setModelStyle);
+
   if (!open) return null;
 
   return (
@@ -103,6 +107,29 @@ export function CustomizeDrawer() {
           <button className="hud-btn small" onClick={() => setOpen(false)} aria-label="Close customizer">
             ×
           </button>
+        </div>
+
+        {/* --- 3D Typewriter Model Style --- */}
+        <div style={{ marginTop: "12px" }}>
+          <div className="section-label" style={{ marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
+            3D TYPEWRITER MODEL
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+            <button
+              className={`hud-btn small ${modelStyle === "procedural" ? "on" : ""}`}
+              onClick={() => setModelStyle("procedural")}
+              title="Platen Kinematic: fully animated individual keys, swinging typebars, ribbon cloth, and exploded view"
+            >
+              Procedural Mechanical
+            </button>
+            <button
+              className={`hud-btn small ${modelStyle === "gltf" ? "on" : ""}`}
+              onClick={() => setModelStyle("gltf")}
+              title="1930s Standart Portable: Kuba Wojcik high-fidelity photorealistic GLTF model asset"
+            >
+              1930s Standart GLTF
+            </button>
+          </div>
         </div>
 
         {/* --- Document Header Title --- */}
@@ -194,7 +221,7 @@ export function CustomizeDrawer() {
                     <div style={{ fontWeight: 600, fontSize: "12px", fontFamily: f.id }}>{f.name}</div>
                     <div style={{ fontSize: "10.5px", color: "var(--bone-dim)", marginTop: "1px" }}>{f.desc}</div>
                   </div>
-                  {active && <span style={{ color: "var(--nickel)", fontSize: "12px" }}>✓</span>}
+                  {active && <Check size={14} style={{ color: "var(--nickel)" }} />}
                 </button>
               );
             })}
@@ -265,7 +292,7 @@ export function CustomizeDrawer() {
             </div>
 
             <div style={{ fontSize: "9.5px", color: "var(--bone-dim)", marginTop: "6px", opacity: 0.8 }}>
-              ✦ Distance scales dynamically with text size to prevent letter overlap.
+              Distance scales dynamically with text size to prevent letter overlap.
             </div>
           </div>
 

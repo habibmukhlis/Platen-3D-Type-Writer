@@ -25,8 +25,9 @@ function makePRNG(seed: number) {
 }
 
 /**
- * Procedural enamel normal map — classic 1930s wrinkle/crinkle hammertone.
- * Generates micro-dimpled surface perturbations visible under angled light.
+ * Procedural enamel normal map -- authentic 1930s Standart Portable high-gloss lacquer.
+ * Generates subtle micro-orange-peel surface waves and fine micro-grain
+ * giving authentic liquid-smooth reflections under glancing light.
  */
 function buildEnamelNormalMap(size = 512): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -41,13 +42,13 @@ function buildEnamelNormalMap(size = 512): THREE.CanvasTexture {
   const imgData = ctx.getImageData(0, 0, size, size);
   const data = imgData.data;
 
-  // Pass 1: hammertone dimples
-  const dimpleCount = 1800;
-  for (let d = 0; d < dimpleCount; d++) {
+  // Pass 1: Subtle lacquer orange-peel ripples (gentle, broad, overlapping)
+  const rippleCount = 650;
+  for (let d = 0; d < rippleCount; d++) {
     const cx = Math.floor(rand() * size);
     const cy = Math.floor(rand() * size);
-    const radius = 1.5 + rand() * 4.5;
-    const depth = 0.08 + rand() * 0.18;
+    const radius = 6.0 + rand() * 16.0;
+    const depth = 0.03 + rand() * 0.05;
 
     const r2 = radius * radius;
     const iMin = Math.max(0, Math.floor(cy - radius));
@@ -61,19 +62,19 @@ function buildEnamelNormalMap(size = 512): THREE.CanvasTexture {
         const dy = iy - cy;
         const dist2 = dx * dx + dy * dy;
         if (dist2 < r2) {
-          const t = 1.0 - dist2 / r2;
+          const t = Math.sin((1.0 - Math.sqrt(dist2) / radius) * Math.PI * 0.5);
           const idx = (iy * size + ix) * 4;
-          data[idx] = Math.min(255, Math.max(0, data[idx] + Math.round(dx * depth * t * 40)));
-          data[idx + 1] = Math.min(255, Math.max(0, data[idx + 1] + Math.round(dy * depth * t * 40)));
+          data[idx] = Math.min(255, Math.max(0, data[idx] + Math.round(dx * depth * t * 18)));
+          data[idx + 1] = Math.min(255, Math.max(0, data[idx + 1] + Math.round(dy * depth * t * 18)));
         }
       }
     }
   }
 
-  // Pass 2: fine grain noise
+  // Pass 2: Ultra-fine micro-pore noise
   for (let i = 0; i < data.length; i += 4) {
-    const noiseX = (rand() - 0.5) * 8;
-    const noiseY = (rand() - 0.5) * 8;
+    const noiseX = (rand() - 0.5) * 4;
+    const noiseY = (rand() - 0.5) * 4;
     data[i] = Math.min(255, Math.max(0, data[i] + noiseX));
     data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noiseY));
   }
@@ -88,7 +89,8 @@ function buildEnamelNormalMap(size = 512): THREE.CanvasTexture {
 }
 
 /**
- * Procedural enamel roughness map — spatially varying specularity.
+ * Procedural enamel roughness map -- authentic vintage piano lacquer specularity
+ * with soft handling variations and subtle wiping micro-abrasions.
  */
 function buildEnamelRoughnessMap(size = 512): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -96,31 +98,34 @@ function buildEnamelRoughnessMap(size = 512): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "rgb(140,140,140)";
+  // Base gloss lacquer value
+  ctx.fillStyle = "rgb(72,72,76)";
   ctx.fillRect(0, 0, size, size);
 
   const rand = makePRNG(137);
 
-  for (let p = 0; p < 60; p++) {
+  // Soft handling / contact polish variations
+  for (let p = 0; p < 45; p++) {
     const cx = rand() * size;
     const cy = rand() * size;
-    const r = 20 + rand() * 80;
-    const brightness = 100 + Math.floor(rand() * 80);
+    const r = 25 + rand() * 90;
+    const brightness = 80 + Math.floor(rand() * 45);
     const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    grad.addColorStop(0, `rgba(${brightness},${brightness},${brightness},0.25)`);
+    grad.addColorStop(0, `rgba(${brightness},${brightness},${brightness},0.18)`);
     grad.addColorStop(1, `rgba(${brightness},${brightness},${brightness},0.0)`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
 
-  ctx.strokeStyle = "rgba(200,200,200,0.08)";
-  for (let s = 0; s < 120; s++) {
+  // Very fine cleaning/wiping scratches
+  ctx.strokeStyle = "rgba(180,180,180,0.05)";
+  for (let s = 0; s < 90; s++) {
     const x0 = rand() * size;
     const y0 = rand() * size;
-    ctx.lineWidth = 0.5 + rand() * 1.5;
+    ctx.lineWidth = 0.5 + rand() * 1.0;
     ctx.beginPath();
     ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + (rand() - 0.5) * 60, y0 + (rand() - 0.5) * 60);
+    ctx.lineTo(x0 + (rand() - 0.5) * 70, y0 + (rand() - 0.5) * 70);
     ctx.stroke();
   }
 
@@ -848,6 +853,7 @@ export interface MachineMaterials {
   wood: THREE.MeshStandardMaterial;
   felt: THREE.MeshStandardMaterial;
   paperEdge: THREE.MeshStandardMaterial;
+  goldDecal: THREE.MeshStandardMaterial;
 }
 
 export function buildMaterials(theme: MachineTheme = "midnight"): MachineMaterials {
@@ -856,84 +862,85 @@ export function buildMaterials(theme: MachineTheme = "midnight"): MachineMateria
   return {
     enamel: new THREE.MeshPhysicalMaterial({
       color: colors.main,
-      roughness: 0.45,
-      metalness: 0.08,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.32,
+      roughness: 0.18,
+      metalness: 0.03,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.08,
       normalMap: getEnamelNormal(),
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      normalScale: new THREE.Vector2(0.20, 0.20),
       roughnessMap: getEnamelRoughness(),
     }),
     enamelPanel: new THREE.MeshPhysicalMaterial({
       color: colors.panel,
-      roughness: 0.45,
-      metalness: 0.08,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.32,
+      roughness: 0.20,
+      metalness: 0.03,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.10,
       normalMap: getEnamelNormal(),
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      normalScale: new THREE.Vector2(0.18, 0.18),
       roughnessMap: getEnamelRoughness(),
     }),
     castIron: new THREE.MeshStandardMaterial({
       color: 0x1c1c1e,
       roughness: 0.78,
-      metalness: 0.25,
+      metalness: 0.28,
       normalMap: getCastIronNormal(),
       normalScale: new THREE.Vector2(0.85, 0.85),
     }),
     nickel: new THREE.MeshStandardMaterial({
-      color: 0xdedee4,
+      color: 0xe8e8f0,
       map: getBrushedMetalTexture(),
       roughnessMap: getBrushedMetalRoughness(),
       normalMap: getBrushedMetalNormal(),
-      normalScale: new THREE.Vector2(0.5, 0.5),
-      roughness: 0.38,
-      metalness: 0.90,
+      normalScale: new THREE.Vector2(0.40, 0.40),
+      roughness: 0.16,
+      metalness: 0.96,
     }),
     screw: new THREE.MeshStandardMaterial({
       color: 0xe0e0e6,
-      roughness: 0.32,
-      metalness: 0.92,
+      roughness: 0.18,
+      metalness: 0.96,
       map: getScrewTexture(),
       normalMap: getScrewNormal(),
-      normalScale: new THREE.Vector2(0.8, 0.8),
+      normalScale: new THREE.Vector2(0.75, 0.75),
     }),
     steelDark: new THREE.MeshStandardMaterial({
       color: 0x363638,
       map: getSteelDarkTexture(),
       normalMap: getSteelDarkNormal(),
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughness: 0.62,
-      metalness: 0.78,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.44,
+      metalness: 0.88,
     }),
     brass: new THREE.MeshStandardMaterial({
       color: 0xb58f44,
       map: getBrassTexture(),
       normalMap: getBrassNormal(),
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      roughness: 0.45,
-      metalness: 0.82,
+      normalScale: new THREE.Vector2(0.5, 0.5),
+      roughness: 0.28,
+      metalness: 0.90,
     }),
     keyRim: new THREE.MeshStandardMaterial({
-      color: 0x1c1c1c,
-      map: getBakeliteTexture(),
-      normalMap: getScrewNormal(),
-      normalScale: new THREE.Vector2(0.4, 0.4),
-      roughness: 0.38,
-      metalness: 0.82,
+      color: 0xf2f2f8,
+      map: getBrushedMetalTexture(),
+      normalMap: getBrushedMetalNormal(),
+      normalScale: new THREE.Vector2(0.30, 0.30),
+      roughness: 0.15,
+      metalness: 0.98,
     }),
     keyTop: new THREE.MeshStandardMaterial({
-      color: 0xe6deca,
-      roughness: 0.32,
-      metalness: 0.04,
+      color: 0x141416,
+      map: getBakeliteTexture(),
+      roughness: 0.24,
+      metalness: 0.05,
     }),
     rubber: new THREE.MeshStandardMaterial({
       color: 0x121214,
       normalMap: getRubberNormal(),
       normalScale: new THREE.Vector2(0.95, 0.95),
       roughnessMap: getRubberRoughness(),
-      roughness: 0.97,
-      metalness: 0.01,
+      roughness: 0.92,
+      metalness: 0.02,
     }),
     ribbon: new THREE.MeshStandardMaterial({
       color: 0x141216,
@@ -949,8 +956,8 @@ export function buildMaterials(theme: MachineTheme = "midnight"): MachineMateria
       map: getBrassTexture(),
       normalMap: getBrassNormal(),
       normalScale: new THREE.Vector2(0.65, 0.65),
-      roughness: 0.28,
-      metalness: 0.90,
+      roughness: 0.18,
+      metalness: 0.95,
     }),
     wood: new THREE.MeshStandardMaterial({
       map: buildWoodTexture(),
@@ -968,6 +975,11 @@ export function buildMaterials(theme: MachineTheme = "midnight"): MachineMateria
       color: 0xe7dfcc,
       roughness: 0.88,
       metalness: 0,
+    }),
+    goldDecal: new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.26,
+      metalness: 0.88,
     }),
   };
 }
@@ -988,85 +1000,85 @@ export function applyReflectionSettings(
   const isReflective = enabled && intensity > 0.001;
   const coat = isReflective ? Math.min(1.0, 0.4 * intensity) : 0.0;
   const refl = isReflective ? Math.min(1.0, 0.5 * intensity) : 0.0;
-  const env = isReflective ? intensity : 0.0;
+  const env = isReflective ? intensity : 0.22;
 
   // Enamel body chassis and panels
-  materials.enamel.clearcoat = isReflective ? 0.22 + coat * 0.35 : 0.05;
-  materials.enamel.clearcoatRoughness = isReflective ? 0.15 : 0.45;
+  materials.enamel.clearcoat = isReflective ? 0.55 + coat * 0.25 : 0.20;
+  materials.enamel.clearcoatRoughness = isReflective ? 0.10 : 0.25;
   materials.enamel.reflectivity = refl;
   materials.enamel.envMapIntensity = env;
-  materials.enamel.roughness = isReflective ? 0.32 : 0.40;
-  materials.enamel.metalness = isReflective ? 0.08 : 0.08;
-  materials.enamel.normalScale.set(0.55, 0.55);
+  materials.enamel.roughness = isReflective ? 0.22 : 0.32;
+  materials.enamel.metalness = 0.04;
+  materials.enamel.normalScale.set(0.25, 0.25);
   materials.enamel.needsUpdate = true;
 
-  materials.enamelPanel.clearcoat = isReflective ? 0.18 + coat * 0.3 : 0.04;
-  materials.enamelPanel.clearcoatRoughness = isReflective ? 0.18 : 0.45;
+  materials.enamelPanel.clearcoat = isReflective ? 0.48 + coat * 0.22 : 0.18;
+  materials.enamelPanel.clearcoatRoughness = isReflective ? 0.12 : 0.28;
   materials.enamelPanel.reflectivity = refl;
   materials.enamelPanel.envMapIntensity = env;
-  materials.enamelPanel.roughness = isReflective ? 0.35 : 0.42;
-  materials.enamelPanel.metalness = isReflective ? 0.08 : 0.08;
-  materials.enamelPanel.normalScale.set(0.48, 0.48);
+  materials.enamelPanel.roughness = isReflective ? 0.24 : 0.34;
+  materials.enamelPanel.metalness = 0.04;
+  materials.enamelPanel.normalScale.set(0.22, 0.22);
   materials.enamelPanel.needsUpdate = true;
 
-  // Cast iron chassis base
+  // Cast iron chassis base & segment
   if (materials.castIron) {
-    materials.castIron.envMapIntensity = isReflective ? env * 0.35 : 0.0;
-    materials.castIron.roughness = isReflective ? 0.65 : 0.72;
-    materials.castIron.metalness = isReflective ? 0.3 : 0.25;
-    materials.castIron.normalScale.set(0.65, 0.65);
+    materials.castIron.envMapIntensity = isReflective ? env * 0.4 : 0.12;
+    materials.castIron.roughness = isReflective ? 0.65 : 0.74;
+    materials.castIron.metalness = isReflective ? 0.32 : 0.28;
+    materials.castIron.normalScale.set(0.85, 0.85);
     materials.castIron.needsUpdate = true;
   }
 
   // Nickel, steel, brass, and mechanical metals
   materials.nickel.envMapIntensity = env;
-  materials.nickel.roughness = isReflective ? 0.24 : 0.32;
-  materials.nickel.metalness = isReflective ? 0.92 : 0.88;
-  materials.nickel.normalScale.set(isReflective ? 0.45 : 0.65, isReflective ? 0.45 : 0.65);
+  materials.nickel.roughness = isReflective ? 0.16 : 0.24;
+  materials.nickel.metalness = isReflective ? 0.96 : 0.92;
+  materials.nickel.normalScale.set(isReflective ? 0.38 : 0.5, isReflective ? 0.38 : 0.5);
   materials.nickel.needsUpdate = true;
 
   if (materials.screw) {
     materials.screw.envMapIntensity = env;
-    materials.screw.roughness = isReflective ? 0.20 : 0.26;
-    materials.screw.metalness = isReflective ? 0.94 : 0.92;
+    materials.screw.roughness = isReflective ? 0.16 : 0.22;
+    materials.screw.metalness = isReflective ? 0.96 : 0.94;
     materials.screw.normalScale.set(0.8, 0.8);
     materials.screw.needsUpdate = true;
   }
 
-  materials.steelDark.envMapIntensity = isReflective ? env * 0.85 : 0.0;
-  materials.steelDark.roughness = isReflective ? 0.42 : 0.52;
-  materials.steelDark.metalness = isReflective ? 0.86 : 0.82;
-  materials.steelDark.normalScale.set(isReflective ? 0.5 : 0.7, isReflective ? 0.5 : 0.7);
+  materials.steelDark.envMapIntensity = isReflective ? env * 0.85 : 0.18;
+  materials.steelDark.roughness = isReflective ? 0.38 : 0.48;
+  materials.steelDark.metalness = isReflective ? 0.88 : 0.84;
+  materials.steelDark.normalScale.set(isReflective ? 0.45 : 0.6, isReflective ? 0.45 : 0.6);
   materials.steelDark.needsUpdate = true;
 
   materials.brass.envMapIntensity = env;
-  materials.brass.roughness = isReflective ? 0.28 : 0.36;
-  materials.brass.metalness = isReflective ? 0.88 : 0.84;
-  materials.brass.normalScale.set(isReflective ? 0.55 : 0.75, isReflective ? 0.55 : 0.75);
+  materials.brass.roughness = isReflective ? 0.24 : 0.32;
+  materials.brass.metalness = isReflective ? 0.90 : 0.86;
+  materials.brass.normalScale.set(isReflective ? 0.45 : 0.6, isReflective ? 0.45 : 0.6);
   materials.brass.needsUpdate = true;
 
   materials.bellMetal.envMapIntensity = env;
-  materials.bellMetal.roughness = isReflective ? 0.22 : 0.28;
-  materials.bellMetal.metalness = isReflective ? 0.92 : 0.90;
-  materials.bellMetal.normalScale.set(isReflective ? 0.65 : 0.85, isReflective ? 0.65 : 0.85);
+  materials.bellMetal.roughness = isReflective ? 0.16 : 0.22;
+  materials.bellMetal.metalness = isReflective ? 0.96 : 0.92;
+  materials.bellMetal.normalScale.set(isReflective ? 0.55 : 0.75, isReflective ? 0.55 : 0.75);
   materials.bellMetal.needsUpdate = true;
 
-  materials.keyRim.envMapIntensity = isReflective ? env * 0.6 : 0.0;
-  materials.keyRim.roughness = isReflective ? 0.26 : 0.32;
-  materials.keyRim.metalness = isReflective ? 0.80 : 0.75;
+  materials.keyRim.envMapIntensity = isReflective ? env * 1.15 : 0.45;
+  materials.keyRim.roughness = isReflective ? 0.14 : 0.20;
+  materials.keyRim.metalness = isReflective ? 0.98 : 0.94;
   materials.keyRim.needsUpdate = true;
 
-  materials.keyTop.envMapIntensity = isReflective ? env * 0.25 : 0.0;
-  materials.keyTop.roughness = isReflective ? 0.18 : 0.22;
+  materials.keyTop.envMapIntensity = isReflective ? env * 0.35 : 0.12;
+  materials.keyTop.roughness = isReflective ? 0.20 : 0.26;
   materials.keyTop.needsUpdate = true;
 
-  materials.rubber.envMapIntensity = isReflective ? env * 0.15 : 0.0;
+  materials.rubber.envMapIntensity = isReflective ? env * 0.15 : 0.05;
   materials.rubber.roughness = 0.92;
   materials.rubber.normalScale.set(0.75, 0.75);
   materials.rubber.needsUpdate = true;
 
-  materials.ribbon.envMapIntensity = isReflective ? env * 0.1 : 0.0;
-  materials.ribbon.roughness = 0.92;
+  materials.ribbon.envMapIntensity = isReflective ? env * 0.1 : 0.04;
+  materials.ribbon.roughness = 0.95;
   materials.ribbon.normalScale.set(0.65, 0.65);
   materials.ribbon.needsUpdate = true;
 
@@ -1075,9 +1087,16 @@ export function applyReflectionSettings(
   materials.felt.normalScale.set(0.85, 0.85);
   materials.felt.needsUpdate = true;
 
-  materials.wood.envMapIntensity = isReflective ? env * 0.2 : 0.0;
-  materials.wood.roughness = isReflective ? 0.68 : 0.72;
+  materials.wood.envMapIntensity = isReflective ? env * 0.25 : 0.08;
+  materials.wood.roughness = isReflective ? 0.65 : 0.72;
   materials.wood.needsUpdate = true;
+
+  if (materials.goldDecal) {
+    materials.goldDecal.envMapIntensity = env;
+    materials.goldDecal.roughness = isReflective ? 0.20 : 0.26;
+    materials.goldDecal.metalness = isReflective ? 0.92 : 0.88;
+    materials.goldDecal.needsUpdate = true;
+  }
 }
 
 

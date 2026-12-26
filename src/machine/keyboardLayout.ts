@@ -1,4 +1,4 @@
-export type KeyKind = "char" | "space" | "backspace" | "tab" | "shift";
+export type KeyKind = "char" | "space" | "backspace" | "tab" | "shift" | "return";
 
 export interface KeyDef {
   code: string;
@@ -112,6 +112,7 @@ function addSpecial(
 
 addSpecial("Backspace", "backspace", "BACK", "SPACE", 0, 12.4, 2.1);
 addSpecial("Tab", "tab", "TAB", "", 1, 0, 1.4);
+addSpecial("Enter", "return", "RETURN", "", 2, 13.1, 1.8);
 addSpecial("ShiftLeft", "shift", "SHIFT", "", 3, 0, 2.2);
 addSpecial("ShiftRight", "shift", "SHIFT", "", 3, 12.6, 2.2);
 addSpecial("Space", "space", "", "", 4, 3.4, 7.2);
@@ -172,5 +173,7 @@ export function traceChainFor(code: string): string[] {
       ];
     case "tab":
       return [`key.${code}`, `lever.${code}`, "escapement.starWheel", "carriage.body"];
+    case "return":
+      return [`key.${code}`, `lever.${code}`, "carriage.returnLever", "carriage.body"];
   }
 }

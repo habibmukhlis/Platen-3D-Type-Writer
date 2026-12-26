@@ -1,12 +1,19 @@
-// Platen PWA Installation & Offline Manager
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  readonly userChoice: Promise<{
+    outcome: "accepted" | "dismissed";
+    platform: string;
+  }>;
+  prompt(): Promise<void>;
+}
 
-let deferredInstallPrompt: any = null;
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<(canInstall: boolean) => void>();
 
 if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e: any) => {
+  window.addEventListener("beforeinstallprompt", (e: Event) => {
     e.preventDefault();
-    deferredInstallPrompt = e;
+    deferredInstallPrompt = e as BeforeInstallPromptEvent;
     listeners.forEach((fn) => fn(true));
   });
 
@@ -50,5 +57,6 @@ export async function promptInstallApp(): Promise<boolean> {
 
 export function isAppInstalled(): boolean {
   if (typeof window === "undefined") return false;
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
 }

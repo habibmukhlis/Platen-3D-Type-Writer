@@ -20,14 +20,14 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 
-export interface chassisglbProps {
+export interface ChassisGLBProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: [number, number, number] | number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
-export function chassisglb(props: chassisglbProps) {
+export function ChassisGLB(props: ChassisGLBProps) {
   const groupRef = useRef<THREE.Group>(null);
 
   return (
@@ -48,4 +48,4 @@ export function chassisglb(props: chassisglbProps) {
   );
 }
 
-export default chassisglb;
+export default ChassisGLB;

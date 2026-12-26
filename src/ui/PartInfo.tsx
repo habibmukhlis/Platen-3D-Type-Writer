@@ -38,6 +38,7 @@ export function PartInfo() {
     if (chain.length) startTrace(chain);
     core.machine.press(code);
     window.setTimeout(() => {
+      core.machine.release(code);
       setSlowMotion(false);
       stopTrace();
     }, 2600);

@@ -27,6 +27,7 @@ import {
   Sun,
   X,
   Download,
+  Check,
 } from "lucide-react";
 import { promptInstallApp, isAppInstalled } from "../app/pwa";
 import type { MachineTheme } from "../scene/Materials";
@@ -429,7 +430,11 @@ export function MainMenuModal() {
                             <span className="theme-name">{th.name}</span>
                             <span className="theme-desc">{th.desc}</span>
                           </div>
-                          {active && <span className="theme-check">✓ Active</span>}
+                          {active && (
+                            <span className="theme-check" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                              <Check size={13} /> Active
+                            </span>
+                          )}
                         </button>
                       );
                     })}
