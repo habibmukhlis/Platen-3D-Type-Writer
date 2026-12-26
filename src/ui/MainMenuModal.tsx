@@ -27,7 +27,6 @@ import {
   Sun,
   X,
   Download,
-  Check,
 } from "lucide-react";
 import { promptInstallApp, isAppInstalled } from "../app/pwa";
 import type { MachineTheme } from "../scene/Materials";
@@ -62,16 +61,42 @@ export function MainMenuModal() {
   // Load library projects whenever menu opens or updates
   useEffect(() => {
     if (open) {
-      // Sync active typewriter manuscript first so the user's latest typed work is always available in the library!
+      // Sync active typewriter manuscript first so the user's latest typed work and paper settings are saved!
       if (!core.manuscript.isEmpty) {
         syncActiveManuscriptToLibrary(
           core.manuscript,
           state.documentTitle || "Active Typewriter Draft",
+          "",
+          undefined,
+          {
+            width: state.paperWidth,
+            length: state.paperLength,
+            layout: state.paperLayout,
+            texture: state.paperTexture,
+            fontFamily: state.typewriterFont,
+            fontSize: state.typewriterFontSize,
+            letterSpacing: state.typewriterLetterSpacing,
+            lineSpacing: state.typewriterLineSpacing,
+            feedMode: state.feedMode,
+          },
         );
       }
       setProjects(getLibrary());
     }
-  }, [open, core.manuscript, state.documentTitle]);
+  }, [
+    open,
+    core.manuscript,
+    state.documentTitle,
+    state.paperWidth,
+    state.paperLength,
+    state.paperLayout,
+    state.paperTexture,
+    state.typewriterFont,
+    state.typewriterFontSize,
+    state.typewriterLetterSpacing,
+    state.typewriterLineSpacing,
+    state.feedMode,
+  ]);
 
   const refreshList = () => {
     setProjects(getLibrary());
@@ -97,6 +122,26 @@ export function MainMenuModal() {
   };
 
   const handleResumeInTypewriter = (proj: ProjectManuscript) => {
+    // Restore per-manuscript paper settings if saved
+    if (proj.paperSettings) {
+      const ps = proj.paperSettings;
+      state.setPaperWidth(ps.width);
+      state.setPaperLength(ps.length);
+      state.setPaperLayout(ps.layout);
+      state.setPaperTexture(ps.texture);
+      if (ps.fontFamily) state.setTypewriterFont(ps.fontFamily);
+      if (ps.fontSize) state.setTypewriterFontSize(ps.fontSize);
+      if (ps.letterSpacing) state.setTypewriterLetterSpacing(ps.letterSpacing);
+      if (ps.lineSpacing) state.setTypewriterLineSpacing(ps.lineSpacing);
+      if (ps.feedMode) state.setFeedMode(ps.feedMode);
+      core.manuscript.setPaperDimensions(ps.width, ps.length);
+      core.paper.setPaperStyle({
+        width: ps.width,
+        length: ps.length,
+        layout: ps.layout,
+        texture: ps.texture,
+      });
+    }
     // If project has high-fidelity manuscriptData, restore it, otherwise loadText
     if (proj.manuscriptData && proj.manuscriptData.pages) {
       core.manuscript.restore(proj.manuscriptData);
@@ -104,7 +149,7 @@ export function MainMenuModal() {
       core.manuscript.loadText(proj.text, 0);
     }
     state.setDocumentTitle(proj.title);
-    state.setCameraMode("write");
+    state.setCameraMode("paper");
     state.setMainMenuOpen(false);
     state.showPlaque(`RESUMED: "${proj.title.toUpperCase()}"`, 3500);
   };
@@ -321,7 +366,11 @@ export function MainMenuModal() {
                             <span className="metric-icon">
                               <ShieldCheck size={11} className="text-amber-400" />
                             </span>
-                            <span>Local Seal</span>
+                            <span>
+                              {proj.paperSettings
+                                ? `${proj.paperSettings.texture} · ${proj.paperSettings.layout}`
+                                : "Local Seal"}
+                            </span>
                           </div>
                         </div>
 
@@ -430,11 +479,7 @@ export function MainMenuModal() {
                             <span className="theme-name">{th.name}</span>
                             <span className="theme-desc">{th.desc}</span>
                           </div>
-                          {active && (
-                            <span className="theme-check" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                              <Check size={13} /> Active
-                            </span>
-                          )}
+                          {active && <span className="theme-check">✓ Active</span>}
                         </button>
                       );
                     })}
@@ -671,87 +716,6 @@ export function MainMenuModal() {
                       <span>Scroll Paper Platen Roller</span>
                     </div>
                   </div>
-                </div>
-
-                <div className="about-card about-attribution">
-                  <h3>Built by Al-Haq Studio</h3>
-                  <p className="about-designer">
-                    Designed &amp; developed by{" "}
-                    <strong>Al-Haq Studio</strong> (Habib Mukhlis)
-                  </p>
-                  <p>
-                    Platen is a free, open-source project created through the
-                    Al-Haq Initiative — our community mission to provide
-                    privacy-respecting, local-first digital tools to the public.
-                  </p>
-                  <div className="about-links">
-                    <a
-                      href="https://al-haq-studio.web.app"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                      Al-Haq Studio
-                    </a>
-                    <a
-                      href="https://alhaq-initiative.web.app"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                      Al-Haq Initiative
-                    </a>
-                    <a
-                      href="https://alhaq-initiative.web.app/projects.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-                      Projects
-                    </a>
-                    <a
-                      href="https://github.com/alhaq-studio/platen-typewriter"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-                      Source Code
-                    </a>
-                  </div>
-                  <div className="about-support-links">
-                    <span className="about-support-label">Support this project:</span>
-                    <a
-                      href="https://buymeacoffee.com/alhaq"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link about-link--support"
-                    >
-                      Buy Me a Coffee
-                    </a>
-                    <a
-                      href="https://ko-fi.com/alhaqinitiative"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link about-link--support"
-                    >
-                      Ko-fi
-                    </a>
-                    <a
-                      href="https://alhaq-initiative.web.app/donate.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="about-link about-link--support"
-                    >
-                      Donate
-                    </a>
-                  </div>
-                  <p className="about-license">
-                    Platen v1.0.0 &middot; MIT License &middot; &copy; {new Date().getFullYear()} Al-Haq Studio
-                  </p>
                 </div>
               </div>
             </div>

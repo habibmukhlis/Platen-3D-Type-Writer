@@ -1,4 +1,5 @@
 import { Manuscript, type ManuscriptJSON, SAMPLE_MANUSCRIPT } from "./Manuscript";
+import { type PaperSettings, sanitizePaperSettings } from "./paperPreferences";
 
 export const LIBRARY_STORAGE_KEY = "platen_projects_library_v1";
 
@@ -10,6 +11,7 @@ export interface ProjectManuscript {
   updatedAt: number;
   text: string;
   manuscriptData?: ManuscriptJSON;
+  paperSettings?: PaperSettings;
   stats: {
     words: number;
     chars: number;
@@ -182,6 +184,7 @@ export function syncActiveManuscriptToLibrary(
   title = "Active Manuscript",
   author = "",
   existingId?: string,
+  paperSettings?: PaperSettings,
 ): ProjectManuscript {
   const list = getLibrary();
   const text = manuscript.getText();
@@ -189,6 +192,7 @@ export function syncActiveManuscriptToLibrary(
   const words = manuscript.wordCount;
   const chars = manuscript.charCount;
   const pages = manuscript.pages.length;
+  const cleanPaperSettings = paperSettings ? sanitizePaperSettings(paperSettings) : undefined;
 
   if (existingId) {
     const existing = list.find((p) => p.id === existingId);
@@ -199,6 +203,7 @@ export function syncActiveManuscriptToLibrary(
         author: author || existing.author,
         text,
         manuscriptData: data,
+        paperSettings: cleanPaperSettings ?? existing.paperSettings,
         updatedAt: Date.now(),
         stats: {
           ...existing.stats,
@@ -223,6 +228,7 @@ export function syncActiveManuscriptToLibrary(
       title: title || existing.title,
       text,
       manuscriptData: data,
+      paperSettings: cleanPaperSettings ?? existing.paperSettings,
       updatedAt: Date.now(),
       stats: {
         ...existing.stats,
@@ -245,6 +251,7 @@ export function syncActiveManuscriptToLibrary(
     updatedAt: Date.now(),
     text,
     manuscriptData: data,
+    paperSettings: cleanPaperSettings,
     stats: {
       words,
       chars,

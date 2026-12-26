@@ -4,9 +4,7 @@ const OFFLINE_URLS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/icons/icon.svg",
-  "/fonts/Kingthings_Trypewriter_2.woff2",
-  "/models/typewriter_1930s.glb"
+  "/icons/icon.svg"
 ];
 
 self.addEventListener("install", (event) => {

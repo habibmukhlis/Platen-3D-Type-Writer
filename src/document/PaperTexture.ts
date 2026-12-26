@@ -73,6 +73,10 @@ export class PaperTexture {
   fontSizePx = 50;
   letterSpacingMultiplier = 1.0;
   lineSpacingMultiplier = 1.0;
+  paperTextureId: "vintage" = "vintage";
+  paperLength: "standard" = "standard";
+  lengthCm = 29.7;
+  lengthScale = 1.0;
   private ctx: CanvasRenderingContext2D;
   private background: HTMLCanvasElement;
   private manuscript: Manuscript;
@@ -157,6 +161,12 @@ export class PaperTexture {
   }
 
   feedMode: "sheet" | "scroll" = "sheet";
+  widthCm = 21.0;
+
+  setPaperStyle(_opts?: Record<string, unknown>): void {
+    // Kept as a compatibility stub while testing Mechanical Typer's original PaperTexture
+    void _opts;
+  }
 
   setFeedMode(mode: "sheet" | "scroll"): void {
     if (this.feedMode !== mode) {

@@ -12,7 +12,6 @@ import { ExportDrawer } from "./ExportDrawer";
 import { CustomizeDrawer } from "./CustomizeDrawer";
 import { VerifyDrawer } from "./VerifyDrawer";
 import { MainMenuModal } from "./MainMenuModal";
-import { Menu } from "lucide-react";
 
 export function Overlay({ manager }: { manager: InputManager | null }) {
   const state = useStore();
@@ -76,9 +75,66 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
     return manager.imeBus.on("preview", ({ text }) => setImePreview(text as string));
   }, [manager]);
 
+  // Zen mode: fade out HUD chrome while actively typing, reveal cleanly on pointer activity.
+  useEffect(() => {
+    const enterZen = () => {
+      const s = useStore.getState();
+      if (
+        !s.zenEnabled ||
+        s.sidebarOpen ||
+        s.mainMenuOpen ||
+        s.exportOpen ||
+        s.customizeOpen ||
+        s.verifyOpen ||
+        s.clearConfirm ||
+        !s.panelHidden ||
+        s.cameraMode === "inspect"
+      ) {
+        return;
+      }
+      s.setZenActive(true);
+    };
+    const revealHud = () => {
+      if (useStore.getState().zenActive) {
+        useStore.getState().setZenActive(false);
+      }
+    };
+    const offImpact = core.machine.bus.on("impact", enterZen);
+    const offKey = core.machine.bus.on("keyTravel", enterZen);
+    window.addEventListener("pointermove", revealHud, { passive: true });
+    window.addEventListener("pointerdown", revealHud, { passive: true });
+    return () => {
+      offImpact();
+      offKey();
+      window.removeEventListener("pointermove", revealHud);
+      window.removeEventListener("pointerdown", revealHud);
+    };
+  }, [core]);
+
   const exploded = state.explodeCurrent > 0.08;
   const atMargin = state.stats.col >= core.manuscript.bellCol && !state.stats.pageFull && !exploded;
   const pageFull = state.stats.pageFull && !exploded;
+  const isInspect = state.cameraMode === "inspect";
+  const isModalOpen =
+    state.sidebarOpen ||
+    state.mainMenuOpen ||
+    state.exportOpen ||
+    state.customizeOpen ||
+    state.verifyOpen ||
+    state.clearConfirm ||
+    !state.panelHidden;
+  const zenHidden = state.zenActive && !isInspect && !isModalOpen;
+
+  const toggleInspectMode = () => {
+    if (state.cameraMode === "inspect") {
+      state.setCameraMode("paper");
+      state.showPlaque("PAPER VIEW", 1800);
+    } else {
+      state.setZenActive(false);
+      state.setCameraMode("inspect");
+      state.showPlaque("INSPECT VIEW (FREE ORBIT) · PRESS ESC TO EXIT", 2600);
+    }
+  };
 
   const resumeDraft = () => {
     const draft = loadDraft();
@@ -89,10 +145,31 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
     state.setDraftExists(false);
   };
 
+  const handleOverlayDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      target.closest(
+        "button, input, select, textarea, label, .panel, .drawer, .main-menu-modal, .part-info, .confirm-card",
+      )
+    ) {
+      return;
+    }
+    if (state.cameraMode !== "inspect") {
+      state.setZenActive(false);
+      state.setCameraMode("inspect");
+      state.showPlaque("INSPECT VIEW (FREE ORBIT) · PRESS ESC TO EXIT", 2600);
+    }
+  };
+
   return (
-    <div className="overlay">
+    <div
+      className={`overlay ${zenHidden ? "zen-mode" : ""}`}
+      data-zen={zenHidden ? "true" : "false"}
+      onDoubleClick={handleOverlayDoubleClick}
+    >
       {/* Top-Left Corner: Menu Button & Clean Minimal Brand */}
-      <div className="top-left-actions">
+      <div className="top-left-actions zen-chrome">
         <button
           className={`hud-btn menu-trigger-btn ${state.sidebarOpen ? "active" : ""}`}
           onClick={() => state.toggleSidebar()}
@@ -100,7 +177,7 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
           aria-expanded={state.sidebarOpen}
           title="Toggle Navigation Menu (ESC)"
         >
-          <Menu size={16} className="menu-icon-bars" />
+          <span className="menu-icon-bars">☰</span>
           <span className="menu-btn-label">MENU</span>
         </button>
 
@@ -110,8 +187,28 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
         </div>
       </div>
 
-      {/* Top-Right HUD Actions matching design HTML */}
-      <div className="top-actions">
+      {/* Top-Right HUD Actions */}
+      <div className="top-actions zen-chrome">
+        <button
+          className={`hud-btn btn-inspect-top ${isInspect ? "active" : ""}`}
+          onClick={toggleInspectMode}
+          aria-label={isInspect ? "Exit inspect mode" : "Explore and inspect 3D typewriter"}
+          aria-pressed={isInspect}
+          title={isInspect ? "Return to Paper View (ESC)" : "Free-orbit Inspect / Explore View (Double-click scene)"}
+        >
+          <span>{isInspect ? "Exit Inspect" : "Explore"}</span>
+        </button>
+
+        <button
+          className={`hud-btn btn-zen-top ${state.zenEnabled ? "active" : ""}`}
+          onClick={() => state.toggleZenEnabled()}
+          aria-label={state.zenEnabled ? "Disable Zen auto-hide while typing" : "Enable Zen auto-hide while typing"}
+          aria-pressed={state.zenEnabled}
+          title={state.zenEnabled ? "Zen Mode: ON (HUD hides while typing)" : "Zen Mode: OFF"}
+        >
+          <span>Zen</span>
+        </button>
+
         <button
           className={`hud-btn btn-rec ${recording ? "recording" : ""}`}
           onClick={toggleRecording}
@@ -157,7 +254,20 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
         </button>
       </div>
 
-      {!hasTyped && <div className="hud-hint">{t("hint")}</div>}
+      {/* Floating In-Viewport Quick Explore / Exit Inspect Control */}
+      <div className={`viewport-inspect-anchor ${isInspect ? "is-inspect" : "zen-chrome"}`}>
+        <button
+          className={`hud-btn viewport-inspect-btn ${isInspect ? "accent exit" : ""}`}
+          onClick={toggleInspectMode}
+          aria-label={isInspect ? "Exit inspect mode and return to paper view" : "Inspect 3D view"}
+          title={isInspect ? "Exit Inspect View (ESC)" : "Switch to Explore / Inspect View"}
+        >
+          <span className="viewport-inspect-dot" aria-hidden="true" />
+          <span>{isInspect ? "Exit Inspect · ESC" : "Inspect View"}</span>
+        </button>
+      </div>
+
+      {!hasTyped && !isInspect && <div className="hud-hint zen-chrome">{t("hint")}</div>}
 
       <div className="plaque-stack" aria-live="polite">
         {exploded && <div className="plaque warn">{t("plaque.assemble")}</div>}
@@ -223,7 +333,7 @@ export function Overlay({ manager }: { manager: InputManager | null }) {
       <ControlDesk />
       <MainMenuModal />
 
-      <footer className="hud-footer footer-meta">
+      <footer className="hud-footer footer-meta zen-chrome">
         Platen System [Secure Mode]<br />
         Your writing never leaves this device.
       </footer>

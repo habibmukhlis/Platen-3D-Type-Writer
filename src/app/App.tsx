@@ -34,7 +34,8 @@ export default function App() {
 
   useEffect(() => {
     wireAudio(core);
-    (window as unknown as { __impactCore?: typeof core }).__impactCore = core;
+    (window as unknown as { __impactCore?: typeof core; __store?: typeof useStore }).__impactCore = core;
+    (window as unknown as { __store?: typeof useStore }).__store = useStore;
     const input = new InputManager(core);
     if (imeRef.current) input.attach(imeRef.current);
     setManager(input);
@@ -79,6 +80,14 @@ export default function App() {
 
     if (loadDraft()) state.setDraftExists(true);
     core.paper.setFeedMode(state.feedMode);
+    core.manuscript.setPaperDimensions(state.paperWidth, state.paperLength);
+    core.paper.setPaperStyle({
+      width: state.paperWidth,
+      length: state.paperLength,
+      layout: state.paperLayout,
+      texture: state.paperTexture,
+    });
+    core.sound.setPaperTexture(state.paperTexture);
     core.manuscript.setTypeStyle(
       state.typewriterFont,
       state.typewriterFontSize,
@@ -93,6 +102,23 @@ export default function App() {
       }
       if (current.documentTitle !== previous.documentTitle) {
         core.paper.setTitle(current.documentTitle);
+      }
+      if (
+        current.paperWidth !== previous.paperWidth ||
+        current.paperLength !== previous.paperLength ||
+        current.paperLayout !== previous.paperLayout ||
+        current.paperTexture !== previous.paperTexture
+      ) {
+        core.manuscript.setPaperDimensions(current.paperWidth, current.paperLength);
+        core.paper.setPaperStyle({
+          width: current.paperWidth,
+          length: current.paperLength,
+          layout: current.paperLayout,
+          texture: current.paperTexture,
+        });
+        if (current.paperTexture !== previous.paperTexture) {
+          core.sound.setPaperTexture(current.paperTexture);
+        }
       }
       if (
         current.typewriterFont !== previous.typewriterFont ||

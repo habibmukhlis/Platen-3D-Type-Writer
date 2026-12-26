@@ -7,12 +7,24 @@ import { buildTextExport } from "./buildText";
 import { getKeystrokeLedger } from "../recorder/KeystrokeLedger";
 import { getCanvasVideoRecorder } from "../recorder/CanvasVideoRecorder";
 
+import type {
+  PaperLayoutId,
+  PaperLengthId,
+  PaperTextureId,
+  PaperWidthId,
+} from "../machine/constants";
+
 export interface ArchiveOptions {
   title: string;
   author: string;
   overstrikeMode: OverstrikeMode;
   embedFont: boolean;
   fontData?: ArrayBuffer;
+  paperWidth?: PaperWidthId;
+  paperLength?: PaperLengthId;
+  paperLayout?: PaperLayoutId;
+  paperTexture?: PaperTextureId;
+  lineSpacing?: number;
 }
 
 export interface ArchiveResult {
@@ -46,6 +58,11 @@ export async function buildCompleteArchive(
     overstrikeMode: options.overstrikeMode,
     entropyScore: metrics?.cadenceEntropyScore,
     keystrokeCount: metrics?.totalKeystrokes,
+    paperWidth: options.paperWidth,
+    paperLength: options.paperLength,
+    paperLayout: options.paperLayout,
+    paperTexture: options.paperTexture,
+    lineSpacing: options.lineSpacing,
   });
   zip.file(`${safeTitle}.pdf`, pdfRes.bytes);
 
@@ -68,6 +85,11 @@ export async function buildCompleteArchive(
     overstrikeMode: options.overstrikeMode,
     entropyScore: metrics?.cadenceEntropyScore,
     keystrokeCount: metrics?.totalKeystrokes,
+    paperWidth: options.paperWidth,
+    paperLength: options.paperLength,
+    paperLayout: options.paperLayout,
+    paperTexture: options.paperTexture,
+    lineSpacing: options.lineSpacing,
   });
   zip.file(`${safeTitle}.html`, htmlRes.html);
 

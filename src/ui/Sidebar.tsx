@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../app/store";
 import { getCore } from "../app/core";
-import { X, PenTool, FolderArchive, Clock, Settings, Info } from "lucide-react";
 
 export function Sidebar() {
   const state = useStore();
@@ -50,7 +49,7 @@ export function Sidebar() {
     if (!core.manuscript.isEmpty) {
       state.setClearConfirm(true);
     } else {
-      state.setCameraMode("write");
+      state.setCameraMode("paper");
       state.showPlaque("FRESH MANUSCRIPT SHEET LOADED", 3000);
     }
   };
@@ -109,7 +108,7 @@ export function Sidebar() {
                 aria-label="Close menu drawer"
                 title="Close drawer (ESC)"
               >
-                <X size={16} />
+                ✕
               </button>
             </div>
             <span className="brand-version">Mechanical Interface v.01</span>
@@ -123,21 +122,21 @@ export function Sidebar() {
                 onClick={handleNewManuscript}
                 title="Start or focus typewriter manuscript"
               >
-                <span className="nav-icon"><PenTool size={15} /></span> New Manuscript
+                <span className="nav-icon">✎</span> New Manuscript
               </button>
               <button
                 className={`nav-item ${isLibraryActive ? "active" : ""}`}
                 onClick={handleOpenLibrary}
                 title="Open manuscripts library and drafts"
               >
-                <span className="nav-icon"><FolderArchive size={15} /></span> Library Files
+                <span className="nav-icon">🗄</span> Library Files
               </button>
               <button
                 className={`nav-item ${isArchiveActive ? "active" : ""}`}
                 onClick={handleOpenArchive}
                 title="Open distraction-free document editor & archive"
               >
-                <span className="nav-icon"><Clock size={15} /></span> Document Editor / Archive
+                <span className="nav-icon">⏳</span> Document Editor / Archive
               </button>
             </div>
 
@@ -148,14 +147,14 @@ export function Sidebar() {
                 onClick={handleOpenSettings}
                 title="Customize finishes, audio, and lighting"
               >
-                <span className="nav-icon"><Settings size={15} /></span> Settings & Chassis
+                <span className="nav-icon">⚙</span> Settings & Chassis
               </button>
               <button
                 className={`nav-item ${isAboutActive ? "active" : ""}`}
                 onClick={handleOpenAbout}
                 title="About Platen and Sovereign Typing Manifesto"
               >
-                <span className="nav-icon"><Info size={15} /></span> About & Manifesto
+                <span className="nav-icon">ⓘ</span> About & Manifesto
               </button>
             </div>
           </nav>

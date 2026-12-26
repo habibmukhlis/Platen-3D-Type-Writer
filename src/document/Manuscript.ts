@@ -4,8 +4,14 @@ import {
   LEFT_COL,
   LINES,
   PAPER,
+  PAPER_LENGTH_PRESETS,
+  PAPER_WIDTH_PRESETS,
   glyphVariation,
+  type PaperLengthId,
+  type PaperWidthId,
 } from "../machine/constants";
+
+const MAX_ALLOC_LINES = 72;
 
 export interface Glyph {
   char: string;
@@ -77,7 +83,7 @@ export interface ManuscriptJSON {
  * occupied cell creates an overstrike.
  */
 export class Manuscript {
-  pages: Glyph[][][] = [Array.from({ length: LINES }, () => [])];
+  pages: Glyph[][][] = [Array.from({ length: MAX_ALLOC_LINES }, () => [])];
   cursor: Cursor = { page: 0, line: 0, col: LEFT_COL };
   pageFull = false;
   autoReturn = false;
@@ -91,6 +97,8 @@ export class Manuscript {
   activeFontFamily = "Courier Prime";
   activeLetterSpacing = 1.0;
   activeLineSpacing = 1.0;
+  paperWidth: PaperWidthId = "standard";
+  paperLength: PaperLengthId = "standard";
 
   get activeCellWidth(): number {
     return this.activeFontSize * 0.62 * this.activeLetterSpacing;
@@ -101,7 +109,8 @@ export class Manuscript {
   }
 
   get rightMargin(): number {
-    return Math.max(24, Math.min(COLS, Math.floor(PAPER.TEXT_W / this.activeCellWidth)));
+    const widthScale = PAPER_WIDTH_PRESETS[this.paperWidth]?.widthScale ?? 1.0;
+    return Math.max(24, Math.min(92, Math.floor((PAPER.TEXT_W * widthScale) / this.activeCellWidth)));
   }
 
   get bellCol(): number {
@@ -109,7 +118,21 @@ export class Manuscript {
   }
 
   get maxLines(): number {
-    return Math.max(15, Math.min(LINES, Math.floor(PAPER.TEXT_H / this.activeLineHeight)));
+    const lengthScale = PAPER_LENGTH_PRESETS[this.paperLength]?.lengthScale ?? 1.0;
+    return Math.max(15, Math.min(68, Math.floor((PAPER.TEXT_H * lengthScale) / this.activeLineHeight)));
+  }
+
+  setPaperDimensions(width?: PaperWidthId, length?: PaperLengthId): void {
+    if (width) this.paperWidth = width;
+    if (length) this.paperLength = length;
+    if (this.cursor.line >= this.maxLines) {
+      this.cursor.line = Math.max(0, this.maxLines - 1);
+    }
+    if (this.cursor.col > this.rightMargin) {
+      this.cursor.col = this.rightMargin;
+    }
+    this.bus.emit("structure", {});
+    this.bus.emit("changed", { page: this.cursor.page });
   }
 
   setTypeStyle(
@@ -136,7 +159,8 @@ export class Manuscript {
   }
 
   lineText(page: number, line: number): string {
-    const cells = new Array<string>(COLS).fill(" ");
+    const maxCols = Math.max(COLS, this.rightMargin + 8);
+    const cells = new Array<string>(maxCols).fill(" ");
     for (const glyph of this.pages[page]?.[line] ?? []) cells[glyph.col] = glyph.char;
     return cells.join("").replace(/\s+$/u, "");
   }
@@ -286,6 +310,7 @@ export class Manuscript {
         cellWidth,
         lineHeight,
       };
+      if (!this.pages[page][line]) this.pages[page][line] = [];
       const row = this.pages[page][line];
       let index = 0;
       while (index < row.length && row[index].col < col) index++;
@@ -422,7 +447,7 @@ export class Manuscript {
 
   private newSheet(): EditResult {
     const cursorBefore = { ...this.cursor };
-    this.pages.push(Array.from({ length: LINES }, () => []));
+    this.pages.push(Array.from({ length: MAX_ALLOC_LINES }, () => []));
     this.cursor = { page: this.pages.length - 1, line: 0, col: LEFT_COL };
     this.pageFull = false;
     this.undoStack.push({ kind: "sheet", cursorBefore, pageAdded: this.cursor.page });
@@ -522,7 +547,7 @@ export class Manuscript {
         this.cursor = { ...entry.cursorAfter };
         break;
       case "sheet":
-        this.pages.splice(entry.pageAdded, 0, Array.from({ length: LINES }, () => []));
+        this.pages.splice(entry.pageAdded, 0, Array.from({ length: MAX_ALLOC_LINES }, () => []));
         this.cursor = { page: entry.pageAdded, line: 0, col: LEFT_COL };
         this.pageFull = false;
         break;
@@ -534,7 +559,7 @@ export class Manuscript {
   }
 
   clear(): void {
-    this.pages = [Array.from({ length: LINES }, () => [])];
+    this.pages = [Array.from({ length: MAX_ALLOC_LINES }, () => [])];
     this.cursor = { page: 0, line: 0, col: LEFT_COL };
     this.pageFull = false;
     this.undoStack.length = 0;

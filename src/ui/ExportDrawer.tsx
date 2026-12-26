@@ -10,7 +10,12 @@ import { buildCompleteArchive } from "../export/exportArchive";
 import { getCanvasVideoRecorder } from "../recorder/CanvasVideoRecorder";
 import { getKeystrokeLedger, type CadenceMetrics } from "../recorder/KeystrokeLedger";
 import { injectOwnershipWatermark } from "../steganography/SteganographyEncoder";
-import { Check, ShieldCheck, Square, Copy, Search } from "lucide-react";
+import {
+  PAPER_LAYOUT_PRESETS,
+  PAPER_LENGTH_PRESETS,
+  PAPER_TEXTURE_PRESETS,
+  PAPER_WIDTH_PRESETS,
+} from "../machine/constants";
 
 const FONT_URL = "fonts/CourierPrime-Regular.ttf";
 
@@ -96,6 +101,19 @@ export function ExportDrawer() {
       const cleanAuthor = author.trim();
       const currentMetrics = ledger.getMetrics();
 
+      const store = useStore.getState();
+      const paperOpts = {
+        paperWidth: store.paperWidth,
+        paperLength: store.paperLength,
+        paperLayout: store.paperLayout,
+        paperTexture: store.paperTexture,
+        lineSpacing: store.typewriterLineSpacing,
+      };
+      const wCm = PAPER_WIDTH_PRESETS[store.paperWidth].widthCm;
+      const lCm = PAPER_LENGTH_PRESETS[store.paperLength].lengthCm;
+      const stockName = PAPER_TEXTURE_PRESETS[store.paperTexture].shortLabel;
+      const layoutName = PAPER_LAYOUT_PRESETS[store.paperLayout].shortLabel;
+
       if (formatToExport === "pdf") {
         const res = await buildPdf(manuscript, {
           title: cleanTitle,
@@ -103,15 +121,16 @@ export function ExportDrawer() {
           overstrikeMode,
           entropyScore: currentMetrics?.cadenceEntropyScore,
           keystrokeCount: currentMetrics?.totalKeystrokes,
+          ...paperOpts,
         });
         triggerDownload(res.blob, res.fileName);
         setLastExport({
           fileName: res.fileName,
           size: res.size,
           format: "PDF Document",
-          note: "A4 Monospace layout with embedded zero-width seal.",
+          note: `${wCm} × ${lCm} cm · ${stockName} · ${layoutName} with zero-width seal.`,
         });
-        useStore.getState().showPlaque("SOVEREIGN PDF EXPORTED", 4000);
+        store.showPlaque("SOVEREIGN PDF EXPORTED", 4000);
       } else if (formatToExport === "docx") {
         let fontData: ArrayBuffer | undefined;
         try {
@@ -138,7 +157,7 @@ export function ExportDrawer() {
           format: "Word (.docx)",
           note: res.fontEmbedded ? "Courier Prime embedded + zero-width seal." : "System Courier Prime + zero-width seal.",
         });
-        useStore.getState().showPlaque("SOVEREIGN DOCX EXPORTED", 4000);
+        store.showPlaque("SOVEREIGN DOCX EXPORTED", 4000);
       } else if (formatToExport === "html") {
         const res = await buildHtml(manuscript, {
           title: cleanTitle,
@@ -146,15 +165,16 @@ export function ExportDrawer() {
           overstrikeMode,
           entropyScore: currentMetrics?.cadenceEntropyScore,
           keystrokeCount: currentMetrics?.totalKeystrokes,
+          ...paperOpts,
         });
         triggerDownload(res.blob, res.fileName);
         setLastExport({
           fileName: res.fileName,
           size: res.size,
           format: "Web Archive (.html)",
-          note: "Standalone vintage HTML page with print stylesheet & seal.",
+          note: `${wCm} × ${lCm} cm · ${stockName} · ${layoutName} HTML archive & print sheet.`,
         });
-        useStore.getState().showPlaque("VINTAGE WEB ARCHIVE EXPORTED", 4000);
+        store.showPlaque("VINTAGE WEB ARCHIVE EXPORTED", 4000);
       } else if (formatToExport === "md" || formatToExport === "txt") {
         const res = await buildTextExport(manuscript, {
           title: cleanTitle,
@@ -170,7 +190,7 @@ export function ExportDrawer() {
           format: formatToExport === "md" ? "Markdown (.md)" : "Plain Text (.txt)",
           note: "Clean character stream with invisible zero-width seal.",
         });
-        useStore.getState().showPlaque(`${formatToExport.toUpperCase()} DOCUMENT EXPORTED`, 4000);
+        store.showPlaque(`${formatToExport.toUpperCase()} DOCUMENT EXPORTED`, 4000);
       } else if (formatToExport === "zip") {
         let fontData: ArrayBuffer | undefined;
         try {
@@ -186,13 +206,14 @@ export function ExportDrawer() {
           overstrikeMode,
           embedFont: fontData !== undefined,
           fontData,
+          ...paperOpts,
         });
         triggerDownload(res.blob, res.fileName);
         setLastExport({
           fileName: res.fileName,
           size: res.size,
           format: "Complete Archive (.zip)",
-          note: "PDF, DOCX, HTML, MD, TXT, Certificates & Video included.",
+          note: `PDF & HTML styled to ${stockName} · ${layoutName} (${wCm}×${lCm} cm) + all formats.`,
         });
         useStore.getState().showPlaque("COMPLETE SOVEREIGN ARCHIVE EXPORTED", 4000);
       }
@@ -366,8 +387,8 @@ export function ExportDrawer() {
         {lastExport && (
           <div className="export-result" role="status">
             <div style={{ fontWeight: 600, color: "var(--nickel)" }}>{lastExport.fileName}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-              {(lastExport.size / 1024).toFixed(1)} KB · {lastExport.format} · <span style={{ color: "#72db8d", display: "inline-flex", alignItems: "center", gap: "3px" }}><Check size={13} /> Sealed</span>
+            <div>
+              {(lastExport.size / 1024).toFixed(1)} KB · {lastExport.format} · <span style={{ color: "#72db8d" }}>✓ Sealed</span>
             </div>
             {lastExport.note && <div className="field-note">{lastExport.note}</div>}
           </div>
@@ -376,9 +397,7 @@ export function ExportDrawer() {
         {/* --- PROOF OF HUMAN AUTHORSHIP SECTION --- */}
         <div className="export-proof-section">
           <div className="export-proof-header">
-            <span className="export-proof-badge" style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-              <ShieldCheck size={14} /> PROOF OF HUMAN AUTHORSHIP
-            </span>
+            <span className="export-proof-badge">🛡️ PROOF OF HUMAN AUTHORSHIP</span>
           </div>
           <p className="export-proof-desc">
             {t("export.proofDesc")}
@@ -411,17 +430,12 @@ export function ExportDrawer() {
             onClick={doExportVideo}
             disabled={!recording && !hasVideo}
             aria-label="Export recorded WebM video proof"
-            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
           >
-            {recording ? (
-              <>
-                <Square size={13} /> STOP & SAVE VIDEO PROOF (.WEBM)
-              </>
-            ) : hasVideo ? (
-              `EXPORT VIDEO PROOF (.WEBM) · ${videoSizeMb} MB`
-            ) : (
-              t("export.exportVideo")
-            )}
+            {recording
+              ? "⏹ STOP & SAVE VIDEO PROOF (.WEBM)"
+              : hasVideo
+                ? `EXPORT VIDEO PROOF (.WEBM) · ${videoSizeMb} MB`
+                : t("export.exportVideo")}
           </button>
           {!recording && !hasVideo && (
             <div className="field-note dim" style={{ marginTop: "4px", textAlign: "center" }}>
@@ -443,7 +457,7 @@ export function ExportDrawer() {
           {/* Copy Text with Invisible Steganographic Seal */}
           <button
             className="hud-btn wide proof-btn"
-            style={{ marginTop: "8px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+            style={{ marginTop: "8px" }}
             onClick={async () => {
               const text = manuscript.getText();
               if (!text.trim()) return;
@@ -459,20 +473,20 @@ export function ExportDrawer() {
             disabled={manuscript.charCount === 0}
             aria-label="Copy text with embedded zero-width invisible ownership watermark"
           >
-            <Copy size={13} /> COPY WITH INVISIBLE SOVEREIGN SEAL
+            📋 COPY WITH INVISIBLE SOVEREIGN SEAL
           </button>
 
           {/* Open Verifier Drawer */}
           <button
             className="hud-btn wide ghost"
-            style={{ marginTop: "8px", borderColor: "var(--line)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+            style={{ marginTop: "8px", borderColor: "var(--line)" }}
             onClick={() => {
               setOpen(false);
               useStore.getState().setVerifyOpen(true);
             }}
             aria-label="Open Ownership Verifier"
           >
-            <Search size={13} /> OPEN OWNERSHIP & CADENCE VERIFIER
+            🔍 OPEN OWNERSHIP & CADENCE VERIFIER
           </button>
 
           <div className="field-note dim" style={{ marginTop: "6px", textAlign: "center" }}>

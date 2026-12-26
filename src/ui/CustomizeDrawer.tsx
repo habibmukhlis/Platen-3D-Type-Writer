@@ -1,6 +1,15 @@
 import { useStore, type CameraMode } from "../app/store";
 import type { MachineTheme } from "../scene/Materials";
-import { Check } from "lucide-react";
+import {
+  PAPER_LAYOUT_PRESETS,
+  PAPER_LENGTH_PRESETS,
+  PAPER_TEXTURE_PRESETS,
+  PAPER_WIDTH_PRESETS,
+  type PaperLayoutId,
+  type PaperLengthId,
+  type PaperTextureId,
+  type PaperWidthId,
+} from "../machine/constants";
 
 const THEMES: Array<{ id: MachineTheme; name: string; hex: string; desc: string }> = [
   { id: "midnight", name: "Midnight Black", hex: "#181818", desc: "Glossy Jet Enamel with nickel trim" },
@@ -50,6 +59,15 @@ export function CustomizeDrawer() {
   const feedMode = useStore((s) => s.feedMode);
   const setFeedMode = useStore((s) => s.setFeedMode);
 
+  const paperWidth = useStore((s) => s.paperWidth);
+  const setPaperWidth = useStore((s) => s.setPaperWidth);
+  const paperLength = useStore((s) => s.paperLength);
+  const setPaperLength = useStore((s) => s.setPaperLength);
+  const paperLayout = useStore((s) => s.paperLayout);
+  const setPaperLayout = useStore((s) => s.setPaperLayout);
+  const paperTexture = useStore((s) => s.paperTexture);
+  const setPaperTexture = useStore((s) => s.setPaperTexture);
+
   const typewriterFont = useStore((s) => s.typewriterFont);
   const setTypewriterFont = useStore((s) => s.setTypewriterFont);
   const typewriterFontSize = useStore((s) => s.typewriterFontSize);
@@ -89,9 +107,6 @@ export function CustomizeDrawer() {
   const cameraMode = useStore((s) => s.cameraMode);
   const setCameraMode = useStore((s) => s.setCameraMode);
 
-  const modelStyle = useStore((s) => s.modelStyle);
-  const setModelStyle = useStore((s) => s.setModelStyle);
-
   if (!open) return null;
 
   return (
@@ -107,29 +122,6 @@ export function CustomizeDrawer() {
           <button className="hud-btn small" onClick={() => setOpen(false)} aria-label="Close customizer">
             ×
           </button>
-        </div>
-
-        {/* --- 3D Typewriter Model Style --- */}
-        <div style={{ marginTop: "12px" }}>
-          <div className="section-label" style={{ marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
-            3D TYPEWRITER MODEL
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
-            <button
-              className={`hud-btn small ${modelStyle === "procedural" ? "on" : ""}`}
-              onClick={() => setModelStyle("procedural")}
-              title="Platen Kinematic: fully animated individual keys, swinging typebars, ribbon cloth, and exploded view"
-            >
-              Procedural Mechanical
-            </button>
-            <button
-              className={`hud-btn small ${modelStyle === "gltf" ? "on" : ""}`}
-              onClick={() => setModelStyle("gltf")}
-              title="1930s Standart Portable: Kuba Wojcik high-fidelity photorealistic GLTF model asset"
-            >
-              1930s Standart GLTF
-            </button>
-          </div>
         </div>
 
         {/* --- Document Header Title --- */}
@@ -165,10 +157,113 @@ export function CustomizeDrawer() {
             <button
               className={`hud-btn small ${feedMode === "sheet" ? "on" : ""}`}
               onClick={() => setFeedMode("sheet")}
-              title="Standard single A4 sheet with visible drain into roller"
+              title="Standard single sheet with visible drain into roller"
             >
-              Standard Sheet (A4)
+              Single Sheet
             </button>
+          </div>
+        </div>
+
+        {/* --- Paper Dimensions (Widths & Lengths) --- */}
+        <div style={{ marginTop: "14px" }}>
+          <div className="section-label" style={{ marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
+            PAPER WIDTH & CARRIAGE SPAN
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+            {(Object.keys(PAPER_WIDTH_PRESETS) as PaperWidthId[]).map((wId) => {
+              const p = PAPER_WIDTH_PRESETS[wId];
+              return (
+                <button
+                  key={wId}
+                  className={`hud-btn small ${paperWidth === wId ? "on" : ""}`}
+                  onClick={() => setPaperWidth(wId)}
+                  title={p.desc}
+                >
+                  {p.shortLabel} ({p.widthCm}cm)
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="section-label" style={{ marginTop: "10px", marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
+            PAPER SHEET LENGTH
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px" }}>
+            {(Object.keys(PAPER_LENGTH_PRESETS) as PaperLengthId[]).map((lId) => {
+              const p = PAPER_LENGTH_PRESETS[lId];
+              return (
+                <button
+                  key={lId}
+                  className={`hud-btn small ${paperLength === lId ? "on" : ""}`}
+                  onClick={() => setPaperLength(lId)}
+                  title={p.desc}
+                >
+                  {p.shortLabel} ({p.lengthCm}cm)
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* --- Paper Ruling & Layout --- */}
+        <div style={{ marginTop: "14px" }}>
+          <div className="section-label" style={{ marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
+            PAPER RULING & LAYOUT
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+            {(Object.keys(PAPER_LAYOUT_PRESETS) as PaperLayoutId[]).map((layId) => {
+              const p = PAPER_LAYOUT_PRESETS[layId];
+              return (
+                <button
+                  key={layId}
+                  className={`hud-btn small ${paperLayout === layId ? "on" : ""}`}
+                  onClick={() => setPaperLayout(layId)}
+                  title={p.desc}
+                >
+                  {p.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* --- Paper Stock Texture --- */}
+        <div style={{ marginTop: "14px" }}>
+          <div className="section-label" style={{ marginBottom: "6px", color: "var(--nickel)", fontSize: "11px", letterSpacing: "0.1em" }}>
+            PAPER STOCK & TEXTURE
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "6px" }}>
+            {(Object.keys(PAPER_TEXTURE_PRESETS) as PaperTextureId[]).map((texId) => {
+              const p = PAPER_TEXTURE_PRESETS[texId];
+              const active = paperTexture === texId;
+              return (
+                <button
+                  key={texId}
+                  className={`hud-btn small ${active ? "on" : ""}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    justifyContent: "flex-start",
+                    padding: "6px 8px",
+                  }}
+                  onClick={() => setPaperTexture(texId)}
+                  title={p.desc}
+                >
+                  <span
+                    style={{
+                      width: "12px",
+                      height: "12px",
+                      borderRadius: "3px",
+                      backgroundColor: p.swatchHex,
+                      border: "1px solid rgba(0,0,0,0.45)",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span>{p.shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -221,7 +316,7 @@ export function CustomizeDrawer() {
                     <div style={{ fontWeight: 600, fontSize: "12px", fontFamily: f.id }}>{f.name}</div>
                     <div style={{ fontSize: "10.5px", color: "var(--bone-dim)", marginTop: "1px" }}>{f.desc}</div>
                   </div>
-                  {active && <Check size={14} style={{ color: "var(--nickel)" }} />}
+                  {active && <span style={{ color: "var(--nickel)", fontSize: "12px" }}>✓</span>}
                 </button>
               );
             })}
@@ -292,7 +387,7 @@ export function CustomizeDrawer() {
             </div>
 
             <div style={{ fontSize: "9.5px", color: "var(--bone-dim)", marginTop: "6px", opacity: 0.8 }}>
-              Distance scales dynamically with text size to prevent letter overlap.
+              ✦ Distance scales dynamically with text size to prevent letter overlap.
             </div>
           </div>
 

@@ -7,45 +7,33 @@ import { useStore } from "../app/store";
 import type { CameraMode } from "../app/store";
 import { getBuild } from "./buildRegistry";
 
-const PROCEDURAL_CAMERA_MODES: Record<CameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
-  write: { pos: new THREE.Vector3(0, 25.5, 31.0), target: new THREE.Vector3(0, 14.0, 0.0) },
-  paper: { pos: new THREE.Vector3(0, 19, 14), target: new THREE.Vector3(0, 15.2, -1.8) },
-  mechanism: { pos: new THREE.Vector3(8.5, 14.0, 14.5), target: new THREE.Vector3(0, 11.8, -1.0) },
-  inspect: { pos: new THREE.Vector3(30, 22, 34), target: new THREE.Vector3(0, 9.5, 1.2) },
-};
-
-const GLTF_CAMERA_MODES: Record<CameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
-  write: { pos: new THREE.Vector3(0, 20.0, 26.5), target: new THREE.Vector3(0, 8.5, -1.5) },
-  paper: { pos: new THREE.Vector3(0, 15.0, 8.0), target: new THREE.Vector3(0, 9.8, -4.5) },
-  mechanism: { pos: new THREE.Vector3(7.5, 11.0, 12.0), target: new THREE.Vector3(0, 7.0, -1.2) },
-  inspect: { pos: new THREE.Vector3(26, 18, 28), target: new THREE.Vector3(0, 6.2, 0.8) },
+const CAMERA_MODES: Record<CameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
+  write: { pos: new THREE.Vector3(0, 37.0, 56.0), target: new THREE.Vector3(0, 10.0, 2.0) },
+  paper: { pos: new THREE.Vector3(0, 24.5, 32.0), target: new THREE.Vector3(0, 16.0, -2.5) },
+  mechanism: { pos: new THREE.Vector3(11.5, 21.0, 22.5), target: new THREE.Vector3(0, 11.2, -0.5) },
+  inspect: { pos: new THREE.Vector3(-31.0, 31.0, 48.0), target: new THREE.Vector3(0, 8.2, 0.0) },
 };
 
 export function CameraController() {
   const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cameraMode = useStore((s) => s.cameraMode);
-  const modelStyle = useStore((s) => s.modelStyle);
   const selectedPart = useStore((s) => s.selectedPart);
-
-  const activeModes = modelStyle === "gltf" ? GLTF_CAMERA_MODES : PROCEDURAL_CAMERA_MODES;
-
   const destination = useRef({
-    pos: (modelStyle === "gltf" ? GLTF_CAMERA_MODES : PROCEDURAL_CAMERA_MODES).write.pos.clone(),
-    target: (modelStyle === "gltf" ? GLTF_CAMERA_MODES : PROCEDURAL_CAMERA_MODES).write.target.clone(),
+    pos: CAMERA_MODES.paper.pos.clone(),
+    target: CAMERA_MODES.paper.target.clone(),
   });
   const transitioning = useRef(false);
+  const initializedRef = useRef(false);
 
   // Mode changes: reframe, pulling back on narrow (mobile) viewports
   const lastCameraMode = useRef<CameraMode | null>(null);
-  const lastModelStyle = useRef<string | null>(null);
 
   useEffect(() => {
-    if (lastCameraMode.current === cameraMode && lastModelStyle.current === modelStyle) return;
+    if (lastCameraMode.current === cameraMode) return;
     lastCameraMode.current = cameraMode;
-    lastModelStyle.current = modelStyle;
 
-    const mode = activeModes[cameraMode];
+    const mode = CAMERA_MODES[cameraMode];
     destination.current.pos.copy(mode.pos);
     destination.current.target.copy(mode.target);
     const aspect = size.width / size.height;
@@ -55,8 +43,18 @@ export function CameraController() {
         .multiplyScalar(1 / Math.max(0.55, aspect * 0.9))
         .add(mode.target);
     }
-    transitioning.current = true;
-  }, [cameraMode, modelStyle, size, activeModes]);
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      camera.position.copy(destination.current.pos);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(destination.current.target);
+        controlsRef.current.update();
+      }
+      transitioning.current = false;
+    } else {
+      transitioning.current = true;
+    }
+  }, [cameraMode, size, camera]);
 
   // Part selection: glide the camera to the part (outside WRITE mode)
   useEffect(() => {
@@ -102,10 +100,9 @@ export function CameraController() {
       enableDamping
       dampingFactor={0.08}
       minDistance={12}
-      maxDistance={85}
+      maxDistance={95}
       minPolarAngle={0.12}
-      maxPolarAngle={1.42}
-      target={activeModes.write.target.toArray() as [number, number, number]}
+      maxPolarAngle={1.45}
       onStart={() => {
         transitioning.current = false;
       }}

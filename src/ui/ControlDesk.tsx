@@ -3,6 +3,16 @@ import { getCore } from "../app/core";
 import { useStore } from "../app/store";
 import { t } from "../app/i18n";
 import { SAMPLE_MANUSCRIPT } from "../document/Manuscript";
+import {
+  PAPER_LAYOUT_PRESETS,
+  PAPER_LENGTH_PRESETS,
+  PAPER_TEXTURE_PRESETS,
+  PAPER_WIDTH_PRESETS,
+  type PaperLayoutId,
+  type PaperLengthId,
+  type PaperTextureId,
+  type PaperWidthId,
+} from "../machine/constants";
 
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -286,6 +296,86 @@ export function ControlDesk() {
                 </div>
               </div>
 
+              {/* --- Paper Dimensions, Layout & Texture --- */}
+              <div className="modern-row" style={{ marginTop: "4px" }}>
+                <span className="modern-sublabel">Paper Size:</span>
+                <div className="segmented" role="group" aria-label="Paper width">
+                  {(Object.keys(PAPER_WIDTH_PRESETS) as PaperWidthId[]).map((wId) => {
+                    const p = PAPER_WIDTH_PRESETS[wId];
+                    return (
+                      <button
+                        key={wId}
+                        className={`hud-btn small seg ${state.paperWidth === wId ? "on" : ""}`}
+                        aria-pressed={state.paperWidth === wId}
+                        aria-label={`Paper width ${p.shortLabel}`}
+                        title={p.label}
+                        onClick={() => state.setPaperWidth(wId)}
+                      >
+                        {p.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="modern-sublabel" style={{ marginLeft: "6px" }}>Length:</span>
+                <div className="segmented" role="group" aria-label="Paper length">
+                  {(Object.keys(PAPER_LENGTH_PRESETS) as PaperLengthId[]).map((lId) => {
+                    const p = PAPER_LENGTH_PRESETS[lId];
+                    return (
+                      <button
+                        key={lId}
+                        className={`hud-btn small seg ${state.paperLength === lId ? "on" : ""}`}
+                        aria-pressed={state.paperLength === lId}
+                        aria-label={`Paper length ${p.shortLabel}`}
+                        title={p.label}
+                        onClick={() => state.setPaperLength(lId)}
+                      >
+                        {p.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="modern-row" style={{ marginTop: "4px" }}>
+                <span className="modern-sublabel">Layout:</span>
+                <div className="segmented" role="group" aria-label="Paper layout">
+                  {(Object.keys(PAPER_LAYOUT_PRESETS) as PaperLayoutId[]).map((layId) => {
+                    const p = PAPER_LAYOUT_PRESETS[layId];
+                    return (
+                      <button
+                        key={layId}
+                        className={`hud-btn small seg ${state.paperLayout === layId ? "on" : ""}`}
+                        aria-pressed={state.paperLayout === layId}
+                        aria-label={`Paper layout ${p.shortLabel}`}
+                        title={`${p.label} — ${p.desc}`}
+                        onClick={() => state.setPaperLayout(layId)}
+                      >
+                        {p.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="modern-sublabel" style={{ marginLeft: "6px" }}>Stock:</span>
+                <select
+                  className="hud-select"
+                  value={state.paperTexture}
+                  onChange={(e) => state.setPaperTexture(e.target.value as PaperTextureId)}
+                  aria-label="Select paper stock texture"
+                  title="Paper Stock Texture: Select vintage parchment, cotton white, aged manila, ledger green, rose, or blueprint stock."
+                >
+                  {(Object.keys(PAPER_TEXTURE_PRESETS) as PaperTextureId[]).map((texId) => {
+                    const p = PAPER_TEXTURE_PRESETS[texId];
+                    return (
+                      <option key={texId} value={texId}>
+                        {p.label}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
               {/* --- Document & Scroll Navigation --- */}
               <div className="modern-row" style={{ marginTop: "4px" }}>
                 <span className="modern-sublabel">Navigate:</span>
@@ -307,7 +397,7 @@ export function ControlDesk() {
                 </button>
                 <span style={{ fontSize: "10px", color: "var(--bone-dim)", marginLeft: "4px" }}>
                   {state.feedMode === "scroll"
-                    ? `L${state.stats.page * 44 + state.stats.line + 1}`
+                    ? `L${state.stats.page * manuscript.maxLines + state.stats.line + 1}`
                     : `P${state.stats.page + 1} / ${state.stats.pages}`}
                 </span>
               </div>

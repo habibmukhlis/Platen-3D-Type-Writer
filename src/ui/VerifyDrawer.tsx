@@ -7,7 +7,6 @@ import {
   type VerificationResult,
   stripZeroWidthCharacters,
 } from "../steganography/SteganographyEncoder";
-import { X, ScrollText, FileText, Upload, AlertCircle } from "lucide-react";
 
 export function VerifyDrawer() {
   const open = useStore((s) => s.verifyOpen);
@@ -141,14 +140,12 @@ export function VerifyDrawer() {
             onClick={() => setOpen(false)}
             aria-label="Close ownership verifier"
           >
-            <X size={15} />
+            ×
           </button>
         </div>
 
         <div className="verify-hero">
-          <div className="verify-hero-badge" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <ScrollText size={14} /> WRITE TO HOLD, OWN AND CARRY
-          </div>
+          <div className="verify-hero-badge">📜 WRITE TO HOLD, OWN AND CARRY</div>
           <p className="field-note" style={{ marginTop: "4px" }}>
             Drop any exported Platen document (DOCX, PDF, TXT, MD, JSON Certificate) or paste text.
             The verifier inspects the invisible zero-width seal to certify authorship, original typing cadence,
@@ -176,7 +173,7 @@ export function VerifyDrawer() {
           />
           {loadedFileMeta ? (
             <div className="dropzone-file-info">
-              <span className="dropzone-icon"><FileText size={20} /></span>
+              <span className="dropzone-icon">📄</span>
               <div className="dropzone-details">
                 <span className="dropzone-filename">{loadedFileMeta.name}</span>
                 <span className="dropzone-meta">
@@ -186,7 +183,7 @@ export function VerifyDrawer() {
             </div>
           ) : (
             <div className="dropzone-prompt">
-              <span className="dropzone-icon"><Upload size={20} /></span>
+              <span className="dropzone-icon">📥</span>
               <div className="dropzone-text">
                 <strong style={{ color: "var(--nickel)" }}>DROP DOCUMENT FILE HERE</strong>
                 <span style={{ fontSize: "10px", color: "var(--bone-dim)" }}>
@@ -324,10 +321,8 @@ export function VerifyDrawer() {
                 </div>
               </>
             ) : (
-              <div className="verify-status-badge unverified" style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                  <AlertCircle size={15} /> NO PLATEN WATERMARK DETECTED
-                </span>
+              <div className="verify-status-badge unverified">
+                ✕ NO PLATEN WATERMARK DETECTED
                 <p className="field-note" style={{ marginTop: "6px", color: "inherit" }}>
                   This document does not contain a Platen zero-width cryptographic seal.
                 </p>

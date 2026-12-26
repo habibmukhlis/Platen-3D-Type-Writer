@@ -127,6 +127,15 @@ export class InputManager {
         state.selectPart(null);
         return;
       }
+      if (state.cameraMode === "inspect") {
+        state.setCameraMode("paper");
+        state.showPlaque("PAPER VIEW", 1800);
+        return;
+      }
+      if (state.zenActive) {
+        state.setZenActive(false);
+        return;
+      }
       if (state.clearConfirm) {
         state.setClearConfirm(false);
         return;
@@ -157,6 +166,17 @@ export class InputManager {
         manuscript.redo();
         return;
       }
+      if (key === "c") {
+        const text = manuscript.getText();
+        if (text) {
+          event.preventDefault();
+          navigator.clipboard?.writeText(text).then(
+            () => state.showPlaque("COPIED MANUSCRIPT", 1400),
+            () => state.showPlaque("COPY FAILED", 1400),
+          );
+        }
+        return;
+      }
       if (key === "s") {
         event.preventDefault();
         this.saveDraft();
@@ -183,7 +203,7 @@ export class InputManager {
     if (event.code === "Enter") {
       event.preventDefault();
       this.core.ledger.record("return", "Enter", "\n", manuscript.cursor.col, manuscript.cursor.line, manuscript.cursor.page);
-      machine.press("Enter");
+      machine.carriageReturn();
       return;
     }
     if (event.code === "CapsLock") {

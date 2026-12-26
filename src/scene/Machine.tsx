@@ -241,7 +241,7 @@ export function Machine() {
     // --- Basket, vibrator, universal bar ---
     build.refs.basketGroup.position.y = machine.basketShift * 0.85;
     const lift = machine.vibratorLift();
-    build.refs.vibratorAction.position.y = lift * 0.65;
+    build.refs.vibratorAction.position.y = lift * 0.88;
     build.refs.vibratorAction.position.z = -lift * 0.08; // Matched to ribbon shift to prevent paper clipping
     build.refs.universalBarAction.position.y = -machine.universalBarDip() * 0.14;
 
@@ -250,12 +250,11 @@ export function Machine() {
     const currentLetterSpacing = useStore.getState().typewriterLetterSpacing;
     const cellWidthPx = currentFontSize * 0.62 * currentLetterSpacing;
     const dynamicCarriageStep = cellWidthPx * (21.0 / 2480);
+    const dynamicHomeX = CARRIAGE_HOME_X + 0.5 * ((core.paper.widthCm ?? 21.0) - 21.0);
 
-    const targetCarriageX = CARRIAGE_HOME_X - machine.carriageCols * dynamicCarriageStep;
+    const targetCarriageX = dynamicHomeX - machine.carriageCols * dynamicCarriageStep;
     carriageXRef.current += (targetCarriageX - carriageXRef.current) * 0.58;
     build.refs.carriageGroup.position.x = carriageXRef.current;
-    build.refs.platenAction.rotation.x = machine.platenRotation;
-    build.refs.ratchetAction.rotation.x = machine.platenRotation;
     build.refs.escapeWheelAction.rotation.z = -machine.escapeWheelAngle;
     build.refs.spoolL.rotation.y = -machine.spoolAngle;
     build.refs.spoolR.rotation.y = machine.spoolAngle;
@@ -285,21 +284,21 @@ export function Machine() {
     // --- Ribbon path ---
     const tipL = build.refs.ribbonTipL;
     const tipR = build.refs.ribbonTipR;
-    tipL.set(-0.85, 13.65 + lift * 0.65, -1.36 - lift * 0.08);
-    tipR.set(0.85, 13.65 + lift * 0.65, -1.36 - lift * 0.08);
+    tipL.set(-1.15, 13.62 + lift * 0.88, -1.38 - lift * 0.08);
+    tipR.set(1.15, 13.62 + lift * 0.88, -1.38 - lift * 0.08);
 
-    // Left ribbon path: wraps around left spool, passes guide post, sweeps across basket with natural cloth drape into vibrator
-    const pSpoolL = new THREE.Vector3(-7.95, 13.25, 0.55);
-    const pGuideL = new THREE.Vector3(-7.55, 13.25, 0.40);
-    const pMidL = new THREE.Vector3(-4.60, 13.38, -0.42);
-    const pNearL = new THREE.Vector3(-1.80, 13.52, -1.02);
+    // Left ribbon path: exits inner front slot of left spool cup, passes chrome guide roller, sweeps across basket into vibrator
+    const pSpoolL = new THREE.Vector3(-7.95, 12.15, 0.25);
+    const pGuideL = new THREE.Vector3(-7.15, 12.35, -0.15);
+    const pMidL = new THREE.Vector3(-4.40, 13.05, -0.78);
+    const pNearL = new THREE.Vector3(-2.10, 13.55, -1.18);
     updateWavyRibbon(build.refs.ribbonSideL, [pSpoolL, pGuideL, pMidL, pNearL, tipL], 0.52, -1);
 
-    // Right ribbon path: leaves vibrator, sweeps across basket with natural cloth drape, passes guide post, wraps around right spool
-    const pNearR = new THREE.Vector3(1.80, 13.52, -1.02);
-    const pMidR = new THREE.Vector3(4.60, 13.38, -0.42);
-    const pGuideR = new THREE.Vector3(7.55, 13.25, 0.40);
-    const pSpoolR = new THREE.Vector3(7.95, 13.25, 0.55);
+    // Right ribbon path: leaves vibrator, sweeps across basket, passes right chrome guide roller into right spool cup
+    const pNearR = new THREE.Vector3(2.10, 13.55, -1.18);
+    const pMidR = new THREE.Vector3(4.40, 13.05, -0.78);
+    const pGuideR = new THREE.Vector3(7.15, 12.35, -0.15);
+    const pSpoolR = new THREE.Vector3(7.95, 12.15, 0.25);
     updateWavyRibbon(build.refs.ribbonSideR, [tipR, pNearR, pMidR, pGuideR, pSpoolR], 0.52, 1);
 
     // --- Upper return guide visibility toggle according to feedMode ---
@@ -312,9 +311,16 @@ export function Machine() {
       state.feedMode === "scroll"
         ? manuscript.cursor.page * manuscript.maxLines + manuscript.cursor.line
         : manuscript.cursor.line;
-    paperLineRef.current += (activeGlobalLine - paperLineRef.current) * Math.min(1, deltaMs / 90);
-    if (Math.abs(paperLineRef.current - activeGlobalLine) < 0.002) paperLineRef.current = activeGlobalLine;
+    paperLineRef.current += (activeGlobalLine - paperLineRef.current) * Math.min(1, deltaMs / 150);
+    if (Math.abs(paperLineRef.current - activeGlobalLine) < 0.001) paperLineRef.current = activeGlobalLine;
     build.refs.updatePaper(paperLineRef.current, state.feedMode);
+
+    // Rotate platen, ratchet, and fluted platen knobs in the exact physical upward-rolling direction of the paper
+    const syncedPlatenAngle = -paperLineRef.current * machine.platenStep;
+    build.refs.platenAction.rotation.x = syncedPlatenAngle;
+    build.refs.ratchetAction.rotation.x = syncedPlatenAngle;
+    if (build.refs.platenKnobLAction) build.refs.platenKnobLAction.rotation.x = syncedPlatenAngle;
+    if (build.refs.platenKnobRAction) build.refs.platenKnobRAction.rotation.x = syncedPlatenAngle;
 
     // --- Cutaway shell fade ---
     const targetOpacity = state.cutaway ? 0.13 : 1;

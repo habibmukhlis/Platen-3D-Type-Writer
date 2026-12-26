@@ -1,8 +1,16 @@
 import { create } from "zustand";
 import type { MachineTheme } from "../scene/Materials";
+import type {
+  PaperLayoutId,
+  PaperLengthId,
+  PaperTextureId,
+  PaperWidthId,
+} from "../machine/constants";
+import { loadPreferences, savePreferences } from "../document/paperPreferences";
+
+const initialPrefs = loadPreferences();
 
 export type CameraMode = "write" | "paper" | "mechanism" | "inspect";
-export type ModelStyle = "procedural" | "gltf";
 
 export interface Stats {
   chars: number;
@@ -41,9 +49,6 @@ interface AppState {
   cameraMode: CameraMode;
   setCameraMode: (mode: CameraMode) => void;
 
-  modelStyle: ModelStyle;
-  setModelStyle: (style: ModelStyle) => void;
-
   machineTheme: MachineTheme;
   setMachineTheme: (theme: MachineTheme) => void;
 
@@ -52,6 +57,24 @@ interface AppState {
 
   feedMode: "sheet" | "scroll";
   setFeedMode: (mode: "sheet" | "scroll") => void;
+
+  paperWidth: PaperWidthId;
+  setPaperWidth: (width: PaperWidthId) => void;
+
+  paperLength: PaperLengthId;
+  setPaperLength: (length: PaperLengthId) => void;
+
+  paperLayout: PaperLayoutId;
+  setPaperLayout: (layout: PaperLayoutId) => void;
+
+  paperTexture: PaperTextureId;
+  setPaperTexture: (texture: PaperTextureId) => void;
+
+  zenEnabled: boolean;
+  setZenEnabled: (enabled: boolean) => void;
+  toggleZenEnabled: () => void;
+  zenActive: boolean;
+  setZenActive: (active: boolean) => void;
 
   lightIntensity: number;
   setLightIntensity: (intensity: number) => void;
@@ -185,22 +208,108 @@ export const useStore = create<AppState>((set, get) => ({
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   togglePanel: () => set((s) => ({ panelHidden: !s.panelHidden })),
 
-  cameraMode: "write",
+  cameraMode: "paper",
   setCameraMode: (cameraMode) => set({ cameraMode }),
 
-  modelStyle: "gltf",
-  setModelStyle: (modelStyle) => set({ modelStyle }),
-
-  machineTheme: "midnight",
-  setMachineTheme: (machineTheme) => set({ machineTheme }),
+  machineTheme: initialPrefs.machineTheme,
+  setMachineTheme: (machineTheme) => {
+    set({ machineTheme });
+    const s = get();
+    savePreferences({
+      paperWidth: s.paperWidth,
+      paperLength: s.paperLength,
+      paperLayout: s.paperLayout,
+      paperTexture: s.paperTexture,
+      machineTheme,
+      zenEnabled: s.zenEnabled,
+    });
+  },
 
   documentTitle: "— THE IMPACT NO. 01 —",
   setDocumentTitle: (documentTitle) => set({ documentTitle }),
 
-  feedMode: "scroll",
+  feedMode: "sheet",
   setFeedMode: (feedMode) => set({ feedMode }),
 
-  lightIntensity: 1.2,
+  paperWidth: initialPrefs.paperWidth,
+  setPaperWidth: (paperWidth) => {
+    set({ paperWidth });
+    const s = get();
+    savePreferences({
+      paperWidth,
+      paperLength: s.paperLength,
+      paperLayout: s.paperLayout,
+      paperTexture: s.paperTexture,
+      machineTheme: s.machineTheme,
+      zenEnabled: s.zenEnabled,
+    });
+  },
+
+  paperLength: initialPrefs.paperLength,
+  setPaperLength: (paperLength) => {
+    set({ paperLength });
+    const s = get();
+    savePreferences({
+      paperWidth: s.paperWidth,
+      paperLength,
+      paperLayout: s.paperLayout,
+      paperTexture: s.paperTexture,
+      machineTheme: s.machineTheme,
+      zenEnabled: s.zenEnabled,
+    });
+  },
+
+  paperLayout: initialPrefs.paperLayout,
+  setPaperLayout: (paperLayout) => {
+    set({ paperLayout });
+    const s = get();
+    savePreferences({
+      paperWidth: s.paperWidth,
+      paperLength: s.paperLength,
+      paperLayout,
+      paperTexture: s.paperTexture,
+      machineTheme: s.machineTheme,
+      zenEnabled: s.zenEnabled,
+    });
+  },
+
+  paperTexture: initialPrefs.paperTexture,
+  setPaperTexture: (paperTexture) => {
+    set({ paperTexture });
+    const s = get();
+    savePreferences({
+      paperWidth: s.paperWidth,
+      paperLength: s.paperLength,
+      paperLayout: s.paperLayout,
+      paperTexture,
+      machineTheme: s.machineTheme,
+      zenEnabled: s.zenEnabled,
+    });
+  },
+
+  zenEnabled: initialPrefs.zenEnabled,
+  setZenEnabled: (zenEnabled) => {
+    set({ zenEnabled, ...(zenEnabled ? {} : { zenActive: false }) });
+    const s = get();
+    savePreferences({
+      paperWidth: s.paperWidth,
+      paperLength: s.paperLength,
+      paperLayout: s.paperLayout,
+      paperTexture: s.paperTexture,
+      machineTheme: s.machineTheme,
+      zenEnabled,
+    });
+  },
+  toggleZenEnabled: () => {
+    const next = !get().zenEnabled;
+    get().setZenEnabled(next);
+  },
+  zenActive: false,
+  setZenActive: (zenActive) => {
+    if (get().zenActive !== zenActive) set({ zenActive });
+  },
+
+  lightIntensity: 1.5,
   setLightIntensity: (lightIntensity) => set({ lightIntensity: Math.min(2.5, Math.max(0.0, lightIntensity)) }),
 
   lightWarmth: "#ffd9a6",
@@ -211,7 +320,7 @@ export const useStore = create<AppState>((set, get) => ({
   setStudioLightEnabled: (studioLightEnabled) => set({ studioLightEnabled }),
 
   reflectionsEnabled: true,
-  reflectionIntensity: 0.85,
+  reflectionIntensity: 1.0,
   toggleReflections: () =>
     set((s) => {
       const nextEnabled = !s.reflectionsEnabled;

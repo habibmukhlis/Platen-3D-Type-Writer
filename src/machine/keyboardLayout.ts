@@ -1,4 +1,4 @@
-export type KeyKind = "char" | "space" | "backspace" | "tab" | "shift" | "return";
+export type KeyKind = "char" | "space" | "backspace" | "tab" | "shift";
 
 export interface KeyDef {
   code: string;
@@ -14,67 +14,82 @@ export interface KeyDef {
   w: number;
 }
 
-type RawKey = [code: string, lower: string, upper: string, row: number, col: number];
+type RawKey = [
+  code: string,
+  lower: string,
+  upper: string,
+  row: number,
+  col: number,
+  labelTop?: string,
+  labelBottom?: string,
+];
 
-/** The historical mechanical layout: four rows of character keys. */
+/** The historical Standart / Aurelia portable mechanical layout: four staggered rows of round keys + spacebar. */
 const CHARACTER_ROWS: RawKey[] = [
-  ["Digit1", "1", "!", 0, 0],
-  ["Digit2", "2", '"', 0, 1],
-  ["Digit3", "3", "#", 0, 2],
-  ["Digit4", "4", "$", 0, 3],
-  ["Digit5", "5", "%", 0, 4],
-  ["Digit6", "6", "&", 0, 5],
-  ["Digit7", "7", "'", 0, 6],
-  ["Digit8", "8", "(", 0, 7],
-  ["Digit9", "9", ")", 0, 8],
-  ["Digit0", "0", "0", 0, 9],
-  ["Minus", "-", "_", 0, 10],
-  ["Equal", "=", "+", 0, 11],
-  ["KeyQ", "q", "Q", 1, 1.6],
-  ["KeyW", "w", "W", 1, 2.6],
-  ["KeyE", "e", "E", 1, 3.6],
-  ["KeyR", "r", "R", 1, 4.6],
-  ["KeyT", "t", "T", 1, 5.6],
-  ["KeyY", "y", "Y", 1, 6.6],
-  ["KeyU", "u", "U", 1, 7.6],
-  ["KeyI", "i", "I", 1, 8.6],
-  ["KeyO", "o", "O", 1, 9.6],
-  ["KeyP", "p", "P", 1, 10.6],
-  ["KeyA", "a", "A", 2, 1.9],
-  ["KeyS", "s", "S", 2, 2.9],
-  ["KeyD", "d", "D", 2, 3.9],
-  ["KeyF", "f", "F", 2, 4.9],
-  ["KeyG", "g", "G", 2, 5.9],
-  ["KeyH", "h", "H", 2, 6.9],
-  ["KeyJ", "j", "J", 2, 7.9],
-  ["KeyK", "k", "K", 2, 8.9],
-  ["KeyL", "l", "L", 2, 9.9],
-  ["Semicolon", ";", ":", 2, 10.9],
-  ["Quote", "'", '"', 2, 11.9],
-  ["KeyZ", "z", "Z", 3, 2.4],
-  ["KeyX", "x", "X", 3, 3.4],
-  ["KeyC", "c", "C", 3, 4.4],
-  ["KeyV", "v", "V", 3, 5.4],
-  ["KeyB", "b", "B", 3, 6.4],
-  ["KeyN", "n", "N", 3, 7.4],
-  ["KeyM", "m", "M", 3, 8.4],
-  ["Comma", ",", "<", 3, 9.4],
-  ["Period", ".", ">", 3, 10.4],
-  ["Slash", "/", "?", 3, 11.4],
+  // Row 0: Left margin release + 2..0, *-, and BACK SPACE on far right
+  ["Digit1", "1", "!", 0, 0.55, "", ""],
+  ["Digit2", "2", '"', 0, 1.65, '"', "2"],
+  ["Digit3", "3", "#", 0, 2.65, "#", "3"],
+  ["Digit4", "4", "$", 0, 3.65, "$", "4"],
+  ["Digit5", "5", "%", 0, 4.65, "%", "5"],
+  ["Digit6", "6", "_", 0, 5.65, "_", "6"],
+  ["Digit7", "7", "&", 0, 6.65, "&", "7"],
+  ["Digit8", "8", "'", 0, 7.65, "'", "8"],
+  ["Digit9", "9", "(", 0, 8.65, "(", "9"],
+  ["Digit0", "0", ")", 0, 9.65, ")", "0"],
+  ["Minus", "-", "*", 0, 10.65, "*", "-"],
+
+  // Row 1: QWERTYUIOP + 1/4 1/2
+  ["KeyQ", "q", "Q", 1, 1.05, "Q", ""],
+  ["KeyW", "w", "W", 1, 2.05, "W", ""],
+  ["KeyE", "e", "E", 1, 3.05, "E", ""],
+  ["KeyR", "r", "R", 1, 4.05, "R", ""],
+  ["KeyT", "t", "T", 1, 5.05, "T", ""],
+  ["KeyY", "y", "Y", 1, 6.05, "Y", ""],
+  ["KeyU", "u", "U", 1, 7.05, "U", ""],
+  ["KeyI", "i", "I", 1, 8.05, "I", ""],
+  ["KeyO", "o", "O", 1, 9.05, "O", ""],
+  ["KeyP", "p", "P", 1, 10.05, "P", ""],
+  ["Equal", "=", "+", 1, 11.05, "¼", "½"],
+
+  // Row 2: (SHIFT LOCK at 0.45) ASDFGHJKL :; @
+  ["KeyA", "a", "A", 2, 1.45, "A", ""],
+  ["KeyS", "s", "S", 2, 2.45, "S", ""],
+  ["KeyD", "d", "D", 2, 3.45, "D", ""],
+  ["KeyF", "f", "F", 2, 4.45, "F", ""],
+  ["KeyG", "g", "G", 2, 5.45, "G", ""],
+  ["KeyH", "h", "H", 2, 6.45, "H", ""],
+  ["KeyJ", "j", "J", 2, 7.45, "J", ""],
+  ["KeyK", "k", "K", 2, 8.45, "K", ""],
+  ["KeyL", "l", "L", 2, 9.45, "L", ""],
+  ["Semicolon", ";", ":", 2, 10.45, ":", ";"],
+  ["Quote", "'", "@", 2, 11.55, "@", ""],
+
+  // Row 3: (SHIFT KEY at 0.25) ZXCVBNM ?, . ¾/ (SHIFT KEY at 11.75)
+  ["KeyZ", "z", "Z", 3, 1.35, "Z", ""],
+  ["KeyX", "x", "X", 3, 2.35, "X", ""],
+  ["KeyC", "c", "C", 3, 3.35, "C", ""],
+  ["KeyV", "v", "V", 3, 4.35, "V", ""],
+  ["KeyB", "b", "B", 3, 5.35, "B", ""],
+  ["KeyN", "n", "N", 3, 6.35, "N", ""],
+  ["KeyM", "m", "M", 3, 7.35, "M", ""],
+  ["Comma", ",", "?", 3, 8.35, "?", ","],
+  ["Period", ".", ".", 3, 9.35, ".", ""],
+  ["Slash", "/", "¾", 3, 10.45, "¾", "/"],
 ];
 
 export const KEYS: KeyDef[] = [];
 export const KEY_BY_CODE: Record<string, KeyDef> = {};
 
 let typebarCount = 0;
-for (const [code, lower, upper, row, col] of CHARACTER_ROWS) {
+for (const [code, lower, upper, row, col, customTop, customBottom] of CHARACTER_ROWS) {
   const def: KeyDef = {
     code,
     kind: "char",
     lower,
     upper,
-    labelTop: upper,
-    labelBottom: lower,
+    labelTop: customTop !== undefined ? customTop : upper,
+    labelBottom: customBottom !== undefined ? customBottom : lower,
     typebar: typebarCount++,
     row,
     col,
@@ -110,12 +125,11 @@ function addSpecial(
   return def;
 }
 
-addSpecial("Backspace", "backspace", "BACK", "SPACE", 0, 12.4, 2.1);
-addSpecial("Tab", "tab", "TAB", "", 1, 0, 1.4);
-addSpecial("Enter", "return", "RETURN", "", 2, 13.1, 1.8);
-addSpecial("ShiftLeft", "shift", "SHIFT", "", 3, 0, 2.2);
-addSpecial("ShiftRight", "shift", "SHIFT", "", 3, 12.6, 2.2);
-addSpecial("Space", "space", "", "", 4, 3.4, 7.2);
+addSpecial("Backspace", "backspace", "BACK", "SPACE", 0, 11.75, 1.0);
+addSpecial("Tab", "tab", "SHIFT", "LOCK", 2, 0.42, 1.0);
+addSpecial("ShiftLeft", "shift", "SHIFT", "KEY", 3, 0.22, 1.05);
+addSpecial("ShiftRight", "shift", "SHIFT", "KEY", 3, 11.78, 1.05);
+addSpecial("Space", "space", "", "", 4, 6.0, 7.6);
 
 /** Number of mechanical typebars (one per character key). */
 export const TYPEBAR_COUNT = typebarCount;
@@ -173,7 +187,5 @@ export function traceChainFor(code: string): string[] {
       ];
     case "tab":
       return [`key.${code}`, `lever.${code}`, "escapement.starWheel", "carriage.body"];
-    case "return":
-      return [`key.${code}`, `lever.${code}`, "carriage.returnLever", "carriage.body"];
   }
 }

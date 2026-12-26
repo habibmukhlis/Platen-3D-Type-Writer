@@ -1,3 +1,5 @@
+import { PAPER_TEXTURE_PRESETS, type PaperTextureId } from "../machine/constants";
+
 const VARIANT_COUNT = 6;
 
 interface NoiseSpec {
@@ -55,6 +57,23 @@ export class MechanicalAudio {
   private activeVoices = 0;
   private maxVoices = 32;
   private lastPlay = new Map<string, number>();
+  private paperTexture: PaperTextureId = "vintage";
+
+  /** Update active paper stock so typing impact and paper feed acoustics reflect sheet weight. */
+  setPaperTexture(textureId: PaperTextureId): void {
+    this.paperTexture = textureId;
+  }
+
+  private getStockProfile() {
+    const preset = PAPER_TEXTURE_PRESETS[this.paperTexture] ?? PAPER_TEXTURE_PRESETS.vintage;
+    return {
+      impactFreq: preset.impactFreqScale,
+      impactGain: preset.impactGainScale,
+      keyFreq: preset.keyDownFreqScale,
+      noiseFreq: preset.paperNoiseFreq,
+      noiseGain: preset.paperNoiseGain,
+    };
+  }
 
   /** Create or resume the AudioContext after user interaction. */
   unlock(): void {
@@ -165,14 +184,32 @@ export class MechanicalAudio {
     if (!this.ready) return;
     const level = Math.min(1, intensity);
     const variantScale = 1 + (this.nextVariant() - 2.5) * 0.018;
+    const stock = this.getStockProfile();
     switch (event) {
       case "keyDown":
         if (this.throttled(event, 8)) return;
         // Crisp tactile mechanical click transient (instant switch strike)
-        this.noise({ dur: 0.014, gain: 0.28 * level, type: "bandpass", freq: 3800 * variantScale, q: 2.5 });
+        this.noise({
+          dur: 0.014,
+          gain: 0.28 * level,
+          type: "bandpass",
+          freq: 3800 * variantScale * stock.keyFreq,
+          q: 2.5,
+        });
         // Keycap bottoming thud
-        this.noise({ dur: 0.02, gain: 0.2 * level, type: "lowpass", freq: 1200 * variantScale });
-        this.tone({ freq: 180 * variantScale, freqEnd: 100, dur: 0.025, gain: 0.08 * level, type: "triangle" });
+        this.noise({
+          dur: 0.02,
+          gain: 0.2 * level,
+          type: "lowpass",
+          freq: 1200 * variantScale * stock.keyFreq,
+        });
+        this.tone({
+          freq: 180 * variantScale * stock.keyFreq,
+          freqEnd: 100 * stock.keyFreq,
+          dur: 0.025,
+          gain: 0.08 * level,
+          type: "triangle",
+        });
         break;
       case "linkage":
         if (this.throttled(event, 10)) return;
@@ -184,12 +221,30 @@ export class MechanicalAudio {
         break;
       case "impact":
         if (this.throttled(event, 10)) return;
-        // Solid platen strike hammer crack
-        this.noise({ dur: 0.035, gain: 0.65 * level, type: "lowpass", freq: 2800 * variantScale, decay: 0.03 });
-        // Resonant cast-iron body thud
-        this.tone({ freq: 240 * variantScale, freqEnd: 85, dur: 0.05, gain: 0.35 * level, type: "triangle", decay: 0.045 });
+        // Solid platen strike hammer crack weighted by paper stock thickness
+        this.noise({
+          dur: 0.035,
+          gain: 0.65 * level * stock.impactGain,
+          type: "lowpass",
+          freq: 2800 * variantScale * stock.impactFreq,
+          decay: 0.03,
+        });
+        // Resonant cast-iron body thud damped by heavier stocks
+        this.tone({
+          freq: 240 * variantScale * stock.impactFreq,
+          freqEnd: 85 * stock.impactFreq,
+          dur: 0.05,
+          gain: 0.35 * level * stock.impactGain,
+          type: "triangle",
+          decay: 0.045,
+        });
         // Crisp paper punch transient
-        this.noise({ dur: 0.01, gain: 0.42 * level, type: "highpass", freq: 4200 * variantScale });
+        this.noise({
+          dur: 0.01,
+          gain: 0.42 * level * stock.noiseGain,
+          type: "highpass",
+          freq: 4200 * variantScale * stock.impactFreq,
+        });
         break;
       case "rest":
         if (this.throttled(event, 10)) return;
@@ -235,10 +290,24 @@ export class MechanicalAudio {
         this.noise({ at: 0.05, dur: 0.02, gain: 0.16, type: "bandpass", freq: 2300, q: 5 });
         break;
       case "paperIn":
-        this.noise({ dur: 0.25, gain: 0.12, type: "bandpass", freq: 2400, q: 0.6, gainCurve: "linear" });
+        this.noise({
+          dur: 0.25,
+          gain: 0.12 * stock.noiseGain,
+          type: "bandpass",
+          freq: stock.noiseFreq,
+          q: 0.6,
+          gainCurve: "linear",
+        });
         break;
       case "paperOut":
-        this.noise({ dur: 0.35, gain: 0.16, type: "bandpass", freq: 3000, q: 0.6, gainCurve: "linear" });
+        this.noise({
+          dur: 0.35,
+          gain: 0.16 * stock.noiseGain,
+          type: "bandpass",
+          freq: stock.noiseFreq * 1.2,
+          q: 0.6,
+          gainCurve: "linear",
+        });
         break;
       case "shift":
         this.tone({ freq: 80, dur: 0.09, gain: 0.12, type: "sine" });
