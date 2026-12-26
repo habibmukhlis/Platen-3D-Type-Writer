@@ -2495,3 +2495,97 @@ main.editor-view {
     transition: none;
   }
 }
+/* ═══════════════════════════════════════════════════════════════
+   ZEN TYPING MODE & DUAL EXPLORE / INSPECT CONTROLS
+   ═══════════════════════════════════════════════════════════════ */
+
+.overlay .zen-chrome,
+.overlay .panel-trigger {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.overlay.zen-mode .zen-chrome,
+.overlay.zen-mode .panel-trigger {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-6px);
+}
+
+.overlay.zen-mode .footer-meta,
+.overlay.zen-mode .panel-trigger {
+  transform: translateY(6px);
+}
+
+.btn-inspect-top.active,
+.btn-zen-top.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(197, 160, 89, 0.12);
+}
+
+.viewport-inspect-anchor {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  pointer-events: auto;
+}
+
+.viewport-inspect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(197, 160, 89, 0.36);
+  color: var(--ink);
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.viewport-inspect-btn:hover:not(:disabled) {
+  background: rgba(28, 23, 18, 0.88);
+  border-color: var(--accent);
+}
+
+.viewport-inspect-btn.exit {
+  background: rgba(197, 160, 89, 0.22);
+  border-color: var(--accent);
+  color: #f6e7c5;
+}
+
+.viewport-inspect-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(197, 160, 89, 0.7);
+}
+
+@media (max-width: 900px) {
+  .top-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 62vw;
+    gap: 6px;
+    top: 18px;
+    right: 18px;
+  }
+  .top-left-actions {
+    top: 18px;
+    left: 18px;
+  }
+  .viewport-inspect-anchor {
+    bottom: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay .zen-chrome,
+  .overlay .panel-trigger {
+    transition: none;
+  }
+}

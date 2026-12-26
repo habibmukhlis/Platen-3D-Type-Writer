@@ -88,6 +88,7 @@ export default function App() {
       texture: state.paperTexture,
     });
     core.sound.setPaperTexture(state.paperTexture);
+    core.sound.setPaperTexture(state.paperTexture);
     core.manuscript.setTypeStyle(
       state.typewriterFont,
       state.typewriterFontSize,
