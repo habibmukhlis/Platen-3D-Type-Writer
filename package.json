@@ -6,10 +6,10 @@
   "homepage": "https://platen-typewriter.al-haq-studio.workers.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/alhaq-studio/platen-typewriter.git"
+    "url": "git+https://github.com/habibmukhlis/Platen-3D-Type-Writer.git"
   },
   "bugs": {
-    "url": "https://github.com/alhaq-studio/platen-typewriter/issues"
+    "url": "https://github.com/habibmukhlis/Platen-3D-Type-Writer/issues"
   },
   "license": "MIT",
   "author": "habibmukhlis and Platen Contributors",

@@ -167,10 +167,10 @@ Platen is optimized for 1-click zero-cost global deployment on Cloudflare Pages:
 
 ```bash
 # Clone the repository
-git clone https://github.com/alhaq-studio/platen-typewriter.git
+git clone https://github.com/habibmukhlis/Platen-3D-Type-Writer.git
 
 # Navigate into the project directory
-cd platen-typewriter
+cd Platen-3D-Type-Writer
 
 # Install dependencies
 npm install
@@ -209,7 +209,7 @@ We warmly welcome contributions from developers, 3D artists, sound engineers, an
 
 1. Review our [**Contributing Guidelines**](CONTRIBUTING.md).
 2. Adhere to our [**Code of Conduct**](CODE_OF_CONDUCT.md).
-3. Fork the repository, create a branch, and submit a Pull Request to [**alhaq-studio/platen-typewriter**](https://github.com/alhaq-studio/platen-typewriter).
+3. Fork the repository, create a branch, and submit a Pull Request to [**habibmukhlis/Platen-3D-Type-Writer**](https://github.com/habibmukhlis/Platen-3D-Type-Writer).
 
 ---
 
