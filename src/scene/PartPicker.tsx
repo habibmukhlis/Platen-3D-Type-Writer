@@ -26,7 +26,6 @@ export function PartPicker() {
       downAt.current = null;
       if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
       const state = useStore.getState();
-      if (!(state.explodeCurrent > 0.04 || state.cutaway || state.cameraMode === "inspect")) return;
       const rect = element.getBoundingClientRect();
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -36,6 +35,20 @@ export function PartPicker() {
       const build = getBuild();
       if (!build) return;
       const hits = raycaster.intersectObject(build.root, true);
+
+      // In normal typing view, tapping the 3D paper opens the native mobile/IME keyboard
+      if (!(state.explodeCurrent > 0.04 || state.cutaway || state.cameraMode === "inspect")) {
+        for (const hit of hits) {
+          let object: THREE.Object3D | null = hit.object;
+          while (object && !object.userData.partId) object = object.parent;
+          const id = (object?.userData.partId as string | undefined) ?? "";
+          if (id === "paper" || id.startsWith("paper")) {
+            document.querySelector<HTMLTextAreaElement>(".ime-input")?.focus({ preventScroll: true });
+            return;
+          }
+        }
+        return;
+      }
       for (const hit of hits) {
         let object: THREE.Object3D | null = hit.object;
         while (object && !object.userData.partId) object = object.parent;

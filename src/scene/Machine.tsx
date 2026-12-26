@@ -241,8 +241,8 @@ export function Machine() {
     // --- Basket, vibrator, universal bar ---
     build.refs.basketGroup.position.y = machine.basketShift * 0.85;
     const lift = machine.vibratorLift();
-    build.refs.vibratorAction.position.y = lift * 0.88;
-    build.refs.vibratorAction.position.z = -lift * 0.08; // Matched to ribbon shift to prevent paper clipping
+    build.refs.vibratorAction.position.y = lift * 0.65;
+    build.refs.vibratorAction.position.z = lift * 0.15;
     build.refs.universalBarAction.position.y = -machine.universalBarDip() * 0.14;
 
     // --- Carriage train ---
@@ -255,6 +255,7 @@ export function Machine() {
     const targetCarriageX = dynamicHomeX - machine.carriageCols * dynamicCarriageStep;
     carriageXRef.current += (targetCarriageX - carriageXRef.current) * 0.58;
     build.refs.carriageGroup.position.x = carriageXRef.current;
+    build.refs.carriageGroup.position.z = -0.55; // Move entire carriage (platen, bail, paper table, paper) slightly back for clean ribbon clearance
     build.refs.escapeWheelAction.rotation.z = -machine.escapeWheelAngle;
     build.refs.spoolL.rotation.y = -machine.spoolAngle;
     build.refs.spoolR.rotation.y = machine.spoolAngle;

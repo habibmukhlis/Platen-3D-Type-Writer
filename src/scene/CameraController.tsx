@@ -8,8 +8,8 @@ import type { CameraMode } from "../app/store";
 import { getBuild } from "./buildRegistry";
 
 const CAMERA_MODES: Record<CameraMode, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
-  write: { pos: new THREE.Vector3(0, 37.0, 56.0), target: new THREE.Vector3(0, 10.0, 2.0) },
-  paper: { pos: new THREE.Vector3(0, 24.5, 32.0), target: new THREE.Vector3(0, 16.0, -2.5) },
+  write: { pos: new THREE.Vector3(0, 26.0, 35.0), target: new THREE.Vector3(0, 10.5, 1.0) },
+  paper: { pos: new THREE.Vector3(0, 20.5, 22.0), target: new THREE.Vector3(0, 14.5, -1.8) },
   mechanism: { pos: new THREE.Vector3(11.5, 21.0, 22.5), target: new THREE.Vector3(0, 11.2, -0.5) },
   inspect: { pos: new THREE.Vector3(-31.0, 31.0, 48.0), target: new THREE.Vector3(0, 8.2, 0.0) },
 };
@@ -38,9 +38,10 @@ export function CameraController() {
     destination.current.target.copy(mode.target);
     const aspect = size.width / size.height;
     if (aspect < 1) {
+      // Keep the camera snug and readable on portrait mobile screens
       destination.current.pos
         .sub(mode.target)
-        .multiplyScalar(1 / Math.max(0.55, aspect * 0.9))
+        .multiplyScalar(cameraMode === "paper" ? 0.85 : 0.92)
         .add(mode.target);
     }
     if (!initializedRef.current) {

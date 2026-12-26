@@ -2173,7 +2173,7 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
       offset: { pz: -1.0 },
     },
     (group) => {
-      group.position.set(0, 13.8, -1.48);
+      group.position.set(0, 14.3, -1.48);
 
       // Central mounting bracket stem
       const stem = boxMesh(0.35, 1.2, 0.24, mats.nickel);

@@ -2422,6 +2422,27 @@ main.editor-view {
   transform: translateY(6px);
 }
 
+/* Mobile (<= 640px): keep only Explore & Zen buttons in top-right; hide redundant bottom inspect pill & brand text to prevent overlaps */
+.mobile-type-trigger {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .top-actions > :not(.btn-inspect-top):not(.btn-zen-top) {
+    display: none !important;
+  }
+
+  .top-left-actions .brand-inline,
+  .top-left-actions .brand-text,
+  .top-left-actions .brand-ver {
+    display: none !important;
+  }
+
+  .viewport-inspect-anchor {
+    display: none !important;
+  }
+}
+
 .btn-inspect-top.active,
 .btn-zen-top.active {
   border-color: var(--accent);
@@ -2514,6 +2535,27 @@ main.editor-view {
 .overlay.zen-mode .footer-meta,
 .overlay.zen-mode .panel-trigger {
   transform: translateY(6px);
+}
+
+/* Mobile (<= 640px): keep only Explore & Zen buttons in top-right; hide redundant bottom inspect pill & brand text to prevent overlaps */
+.mobile-type-trigger {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .top-actions > :not(.btn-inspect-top):not(.btn-zen-top) {
+    display: none !important;
+  }
+
+  .top-left-actions .brand-inline,
+  .top-left-actions .brand-text,
+  .top-left-actions .brand-ver {
+    display: none !important;
+  }
+
+  .viewport-inspect-anchor {
+    display: none !important;
+  }
 }
 
 .btn-inspect-top.active,

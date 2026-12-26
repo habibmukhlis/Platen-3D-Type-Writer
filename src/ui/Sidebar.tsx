@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
+import { Download, ShieldCheck, Video, Smartphone } from "lucide-react";
 import { useStore } from "../app/store";
 import { getCore } from "../app/core";
+import { promptInstallApp } from "../app/pwa";
+import { getCanvasVideoRecorder } from "../recorder/CanvasVideoRecorder";
 
 export function Sidebar() {
   const state = useStore();
@@ -137,6 +140,60 @@ export function Sidebar() {
                 title="Open distraction-free document editor & archive"
               >
                 <span className="nav-icon">⏳</span> Document Editor / Archive
+              </button>
+            </div>
+
+            <div className="nav-group">
+              <span className="nav-label">Tools &amp; Export</span>
+              <button
+                className={`nav-item ${state.exportOpen ? "active" : ""}`}
+                onClick={() => {
+                  state.setSidebarOpen(false);
+                  state.setExportOpen(true);
+                }}
+                title="Export manuscript (PDF, DOCX, HTML, TXT, ZIP)"
+              >
+                <span className="nav-icon"><Download size={14} aria-hidden="true" /></span> Export
+              </button>
+              <button
+                className={`nav-item ${state.verifyOpen ? "active" : ""}`}
+                onClick={() => {
+                  state.setSidebarOpen(false);
+                  state.setVerifyOpen(true);
+                }}
+                title="Verify authorship seal and keystroke ledger"
+              >
+                <span className="nav-icon"><ShieldCheck size={14} aria-hidden="true" /></span> Verify
+              </button>
+              <button
+                className={`nav-item ${state.recording ? "active" : ""}`}
+                onClick={() => {
+                  state.setSidebarOpen(false);
+                  const recorder = getCanvasVideoRecorder();
+                  if (state.recording) {
+                    recorder.stop();
+                    state.setRecording(false);
+                  } else {
+                    const canvas = document.querySelector("canvas");
+                    if (canvas) {
+                      recorder.start(canvas);
+                      state.setRecording(true);
+                    }
+                  }
+                }}
+                title="Toggle proof-of-authorship video recording"
+              >
+                <span className="nav-icon"><Video size={14} aria-hidden="true" /></span> {state.recording ? "Stop REC" : "Record Proof"}
+              </button>
+              <button
+                className="nav-item"
+                onClick={() => {
+                  state.setSidebarOpen(false);
+                  void promptInstallApp();
+                }}
+                title="Install Platen as an offline app"
+              >
+                <span className="nav-icon"><Smartphone size={14} aria-hidden="true" /></span> Install App
               </button>
             </div>
 

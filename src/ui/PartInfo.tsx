@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Info } from "lucide-react";
 import { getCore } from "../app/core";
 import { useStore } from "../app/store";
 import { partFn, partName, systemName, t } from "../app/i18n";
@@ -13,8 +14,14 @@ export function PartInfo() {
   const stopTrace = useStore((s) => s.stopTrace);
   const setSlowMotion = useStore((s) => s.setSlowMotion);
   const showPlaqueKey = useStore((s) => s.showPlaqueKey);
+  const [expanded, setExpanded] = useState(false);
   const build = getBuild();
   const part = selectedPart ? build?.byId.get(selectedPart) : undefined;
+
+  // Collapse the explanation card whenever a new part is selected
+  useEffect(() => {
+    setExpanded(false);
+  }, [selectedPart]);
 
   // In exploded view, selecting a key highlights its entire strike chain.
   useEffect(() => {
@@ -53,11 +60,26 @@ export function PartInfo() {
       .filter(Boolean)
       .join(" · ");
 
+  if (!expanded) {
+    return (
+      <button
+        type="button"
+        className="hud-btn accent"
+        style={{ position: "fixed", right: 20, top: 88, zIndex: 30, display: "flex", alignItems: "center", gap: 6 }}
+        onClick={() => setExpanded(true)}
+        aria-label={`Show info for ${partName(part.label)}`}
+      >
+        <Info size={14} aria-hidden="true" />
+        <span>{partName(part.label)}</span>
+      </button>
+    );
+  }
+
   return (
     <aside className="part-info" aria-label={t("part.info")}>
       <div className="part-info-head">
         <span className="part-info-system">{systemName(part.system)}</span>
-        <button className="hud-btn small" onClick={() => selectPart(null)} aria-label="Close part information">
+        <button className="hud-btn small" onClick={() => setExpanded(false)} aria-label="Collapse part information">
           ×
         </button>
       </div>
