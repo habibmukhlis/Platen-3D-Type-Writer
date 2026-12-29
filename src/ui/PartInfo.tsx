@@ -9,7 +9,6 @@ import { getBuild } from "../scene/buildRegistry";
 export function PartInfo() {
   const selectedPart = useStore((s) => s.selectedPart);
   const explodeCurrent = useStore((s) => s.explodeCurrent);
-  const selectPart = useStore((s) => s.selectPart);
   const startTrace = useStore((s) => s.startTrace);
   const stopTrace = useStore((s) => s.stopTrace);
   const setSlowMotion = useStore((s) => s.setSlowMotion);

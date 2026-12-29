@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildRearMarginRuler } from "./parts/rearMarginRuler";
 import type { MachineMaterials } from "../scene/Materials";
 import type { PaperTexture } from "../document/PaperTexture";
 import { IME_TYPEBAR, KEYS, TYPEBAR_COUNT, type KeyDef } from "./keyboardLayout";
@@ -2564,13 +2565,17 @@ export function buildMachine(mats: MachineMaterials, paper: PaperTexture): Machi
         group.add(bailArm);
       }
 
-      // REAR GRADUATED MARGIN STOP RULER BAR (80..0) spanning across the back of the carriage (Images 5, 6, 8)
-      const rearBarMat = new THREE.MeshStandardMaterial({
-        map: getRearMarginScaleTexture(),
-        roughness: 0.42,
-        metalness: 0.72,
-      });
-      const rearBar = new THREE.Mesh(new THREE.BoxGeometry(27.6, 1.35, 0.28), rearBarMat);
+      // REAR GRADUATED MARGIN STOP RULER BAR (80..0) — modular part from src/machine/parts/rearMarginRuler.ts
+      const rearBar = buildRearMarginRuler(
+        { steel: mats.steelDark, steelDark: mats.steelDark, nickel: mats.nickel },
+        {
+          width: 27.6,
+          height: 1.35,
+          thickness: 0.28,
+          teethCount: 80,
+          scaleTexture: getRearMarginScaleTexture(),
+        },
+      );
       rearBar.position.set(0, 13.75, -6.55);
       rearBar.castShadow = true;
       group.add(rearBar);

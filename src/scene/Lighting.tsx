@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { useThree } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
 import { useStore } from "../app/store";
 import { PAPER_TEXTURE_PRESETS } from "../machine/constants";
 import { applyReflectionSettings, buildMaterials } from "./Materials";
@@ -179,16 +180,6 @@ export function DeskSet() {
 
   const paperPreset = PAPER_TEXTURE_PRESETS[paperTexture] ?? PAPER_TEXTURE_PRESETS.vintage;
 
-  const lampArmGeometry = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 2.2, 0),
-      new THREE.Vector3(0.4, 11.4, 0.2),
-      new THREE.Vector3(3.4, 18.2, 2.4),
-      new THREE.Vector3(9.4, 19.0, 6.8),
-    ]);
-    return new THREE.TubeGeometry(curve, 28, 0.34, 12, false);
-  }, []);
-
   useEffect(() => {
     applyReflectionSettings(materials, reflectionsEnabled, reflectionIntensity);
   }, [materials, reflectionsEnabled, reflectionIntensity]);
@@ -248,117 +239,17 @@ export function DeskSet() {
         ))}
       </group>
 
-      {/* Refined Vintage Emerald & Brass Banker's Lamp */}
-      <group position={[-34.5, 2.4, -18.5]}>
-        {/* Stepped Antique Brass Base */}
-        <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[3.4, 3.85, 0.7, 32]} />
-          <meshStandardMaterial color={0xa68344} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-        </mesh>
-        <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[2.55, 3.1, 0.55, 28]} />
-          <meshStandardMaterial color={0xb89556} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-        </mesh>
-        <mesh position={[0, 1.65, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.95, 1.65, 1.0, 24]} />
-          <meshStandardMaterial color={0x9c7b3f} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-        </mesh>
-        {/* Curved Brass Neck */}
-        <mesh geometry={lampArmGeometry} castShadow>
-          <meshStandardMaterial color={0xb49152} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-        </mesh>
-        {/* Brass Collar Ring */}
-        <mesh position={[0.42, 11.4, 0.25]} rotation={[0.08, 0, -0.1]}>
-          <cylinderGeometry args={[0.58, 0.58, 0.7, 16]} />
-          <meshStandardMaterial color={0xc5a261} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-        </mesh>
-        {/* Lamp Shade Assembly aimed inward toward typewriter platen */}
-        <group position={[9.8, 18.7, 7.2]} rotation={[0.42, -0.62, -0.18]}>
-          {/* Classic Emerald Green Cased-Glass Banker Shade */}
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[2.45, 2.45, 9.2, 24, 1, true, Math.PI * 0.12, Math.PI * 0.76]} />
-            <meshPhysicalMaterial
-              color={0x125b38}
-              emissive={deskLampEnabled ? 0x165e32 : 0x000000}
-              emissiveIntensity={effectiveLamp * 0.48}
-              roughness={0.14}
-              metalness={0.05}
-              clearcoat={1.0}
-              clearcoatRoughness={0.08}
-              envMapIntensity={envI}
-              side={THREE.FrontSide}
-            />
-          </mesh>
-          {/* Warm White Glass Inner Lining */}
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[2.36, 2.36, 9.0, 24, 1, true, Math.PI * 0.12, Math.PI * 0.76]} />
-            <meshStandardMaterial
-              color={0xfff3d4}
-              emissive={deskLampWarmth}
-              emissiveIntensity={effectiveLamp * 1.45}
-              roughness={0.35}
-              side={THREE.BackSide}
-            />
-          </mesh>
-          {/* Brass End Finials */}
-          <mesh position={[-4.65, 0.4, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[2.52, 2.52, 0.28, 24, 1, false, Math.PI * 0.12, Math.PI * 0.76]} />
-            <meshStandardMaterial color={0xc5a261} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-          </mesh>
-          <mesh position={[4.65, 0.4, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[2.52, 2.52, 0.28, 24, 1, false, Math.PI * 0.12, Math.PI * 0.76]} />
-            <meshStandardMaterial color={0xc5a261} roughness={brassRough} metalness={brassMetal} envMapIntensity={envI} />
-          </mesh>
-          {/* Brass Pull-Chain Drop */}
-          <mesh position={[1.8, -1.6, 0.8]}>
-            <cylinderGeometry args={[0.04, 0.04, 2.4, 8]} />
-            <meshStandardMaterial color={0xc5a261} roughness={brassRough} metalness={brassMetal} />
-          </mesh>
-          <mesh position={[1.8, -2.9, 0.8]}>
-            <sphereGeometry args={[0.2, 12, 10]} />
-            <meshStandardMaterial color={0xd4b06b} roughness={0.22} metalness={0.92} />
-          </mesh>
-          {/* Warm Glowing Filament Bulb */}
-          <mesh position={[0, -0.35, 0]}>
-            <sphereGeometry args={[1.05, 16, 12]} />
-            <meshStandardMaterial
-              color={deskLampWarmth}
-              emissive={deskLampWarmth}
-              emissiveIntensity={bulbEmissive}
-              roughness={0.18}
-              envMapIntensity={envI * 0.5}
-            />
-          </mesh>
-          {/* Soft Additive Glow Halo Sprite */}
-          {effectiveLamp > 0.02 && (
-            <sprite position={[0, -0.5, 0.6]} scale={[12.5, 10.5, 1]}>
-              <spriteMaterial
-                map={glowTexture}
-                color={deskLampWarmth}
-                transparent
-                opacity={Math.min(0.65, effectiveLamp * 0.48)}
-                blending={THREE.AdditiveBlending}
-                depthWrite={false}
-              />
-            </sprite>
-          )}
-        </group>
-
-        {/* Warm Soft Pool Cast on Desk Beneath Shade */}
-        {effectiveLamp > 0.02 && (
-          <mesh position={[10.2, 0.03, 9.0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[32, 26]} />
-            <meshBasicMaterial
-              map={glowTexture}
-              color={deskLampWarmth}
-              transparent
-              opacity={Math.min(0.32, effectiveLamp * 0.24)}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        )}
-      </group>
+      {/* Pure Three.js 1930s Emeralite Banker's Lamp matching reference photo */}
+      <BankersLamp
+        deskLampEnabled={deskLampEnabled}
+        effectiveLamp={effectiveLamp}
+        deskLampWarmth={deskLampWarmth}
+        bulbEmissive={bulbEmissive}
+        brassRough={brassRough}
+        brassMetal={brassMetal}
+        envI={envI}
+        glowTexture={glowTexture}
+      />
 
       {/* Spare Paper Stack (left-rear, tinted to active paper stock) + Brass Paperweight */}
       <group position={[-28.8, 2.4, -7.5]} rotation={[0, 0.14, 0]}>
@@ -428,3 +319,108 @@ export function DeskSet() {
     </group>
   );
 }
+
+function BankersLamp({
+  deskLampEnabled,
+  effectiveLamp,
+  deskLampWarmth,
+  bulbEmissive,
+  brassRough,
+  brassMetal,
+  envI,
+  glowTexture,
+}: {
+  deskLampEnabled: boolean;
+  effectiveLamp: number;
+  deskLampWarmth: string;
+  bulbEmissive: number;
+  brassRough: number;
+  brassMetal: number;
+  envI: number;
+  glowTexture: THREE.Texture;
+}) {
+  const { scene } = useGLTF("/models/user_desk_lamp.glb");
+  const cloned = useMemo(() => scene.clone(true), [scene]);
+
+  useEffect(() => {
+    cloned.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      const name = obj.name.toLowerCase();
+      if (name.includes("bulb") && !name.includes("base")) {
+        obj.material = new THREE.MeshStandardMaterial({
+          color: deskLampWarmth,
+          emissive: deskLampWarmth,
+          emissiveIntensity: bulbEmissive,
+          roughness: 0.16,
+          envMapIntensity: envI * 0.4,
+        });
+      } else if (name.includes("shade")) {
+        obj.material = new THREE.MeshPhysicalMaterial({
+          color: 0xfff5d8,
+          emissive: deskLampEnabled ? deskLampWarmth : 0x000000,
+          emissiveIntensity: effectiveLamp * 0.85,
+          roughness: 0.22,
+          metalness: 0.0,
+          clearcoat: 0.8,
+          envMapIntensity: envI,
+          side: THREE.DoubleSide,
+        });
+      } else {
+        obj.material = new THREE.MeshStandardMaterial({
+          color: 0xb89352,
+          roughness: brassRough,
+          metalness: brassMetal,
+          envMapIntensity: envI,
+        });
+      }
+    });
+  }, [cloned, deskLampEnabled, effectiveLamp, deskLampWarmth, bulbEmissive, brassRough, brassMetal, envI]);
+
+  return (
+    <group position={[27.5, 2.4, 8.5]} rotation={[0, -2.15, 0]}>
+      <primitive object={cloned} />
+
+      {/* Light attached directly inside/under the tilted shade mouth */}
+      <pointLight
+        position={[1.2, 20.4, 0.4]}
+        intensity={50 * effectiveLamp}
+        distance={60}
+        decay={1.6}
+        color={deskLampWarmth}
+      />
+
+      {/* Soft additive glow halo */}
+      {effectiveLamp > 0.02 && (
+        <sprite position={[1.2, 20.4, 0.4]} scale={[13.5, 11, 1]}>
+          <spriteMaterial
+            map={glowTexture}
+            color={deskLampWarmth}
+            transparent
+            opacity={Math.min(0.6, effectiveLamp * 0.44)}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </sprite>
+      )}
+
+      {/* Warm desk pool beneath shade */}
+      {effectiveLamp > 0.02 && (
+        <mesh position={[2.2, 0.04, 3.6]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[32, 26]} />
+          <meshBasicMaterial
+            map={glowTexture}
+            color={deskLampWarmth}
+            transparent
+            opacity={Math.min(0.32, effectiveLamp * 0.24)}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+useGLTF.preload("/models/user_desk_lamp.glb");
